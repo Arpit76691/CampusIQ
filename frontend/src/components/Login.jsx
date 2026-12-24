@@ -1,23 +1,29 @@
 import React, { useState, useContext } from 'react';
 import axios from 'axios';
 import {
-  GraduationCap,
-  Code2,
-  Activity,
-  Shield,
   Mail,
   Lock,
   User,
   Eye,
   EyeOff,
   ArrowRight,
-  ShieldCheck,
-  BookOpen,
   AlertCircle,
+  ChevronDown,
+  Sun,
+  Moon,
 } from 'lucide-react';
-import { AuthContext } from '../context/AuthContext';
+import { AuthContext } from '../context/authStore';
+import { useTheme } from '../context/themeStore';
 import { useNavigate } from 'react-router-dom';
+import BrandMark from './BrandMark';
 import './Login.css';
+
+const DEMO_ACCOUNTS = [
+  { email: 'admin@campusiq.com', pass: 'admin123', role: 'Admin', label: 'System Admin' },
+  { email: 'tester@campusiq.com', pass: 'password123', role: 'Faculty', label: 'Prof. Sharma' },
+  { email: 'arpit@campusiq.com', pass: 'password123', role: 'Student', label: 'Arpit Verma' },
+  { email: 'priya@campusiq.com', pass: 'password123', role: 'Student', label: 'Priya Sharma' },
+];
 
 const Login = () => {
   const [authMode, setAuthMode] = useState('login');
@@ -26,9 +32,11 @@ const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [demoOpen, setDemoOpen] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const { login } = useContext(AuthContext);
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
 
   const buildOfflineToken = (userEmail, userName, userRole, userId = 99) => {
@@ -43,6 +51,17 @@ const Login = () => {
       role: userRole,
     });
     return `${header}.${payload}.offline-demo-preview`;
+  };
+
+  const buildOfflineDemoToken = (demoEmail) => {
+    const personas = {
+      'admin@campusiq.com': { userId: 1, name: 'System Admin', role: 'ADMIN' },
+      'tester@campusiq.com': { userId: 2, name: 'Prof. Sharma', role: 'FACULTY' },
+      'arpit@campusiq.com': { userId: 3, name: 'Arpit Verma', role: 'STUDENT' },
+      'priya@campusiq.com': { userId: 4, name: 'Priya Sharma', role: 'STUDENT' },
+    };
+    const p = personas[demoEmail] || { userId: 99, name: 'Demo User', role: 'STUDENT' };
+    return buildOfflineToken(demoEmail, p.name, p.role, p.userId);
   };
 
   const handleSubmit = async (e) => {
@@ -76,7 +95,7 @@ const Login = () => {
           err.response?.data?.message ||
           (err.response?.status === 409
             ? 'An account with this email already exists.'
-            : 'Unable to create account. Check password length (min 6 chars).');
+            : 'Unable to create account. Password must be at least 6 characters.');
         setError(msg);
       } finally {
         setLoading(false);
@@ -95,23 +114,12 @@ const Login = () => {
       const msg =
         err.response?.data?.message ||
         (err.response?.status === 401
-          ? 'Invalid email or password. Please verify your credentials.'
-          : 'Unable to connect to login service. Please try again.');
+          ? 'Invalid email or password. Please check your credentials.'
+          : 'Unable to reach authentication service. Please try again.');
       setError(msg);
     } finally {
       setLoading(false);
     }
-  };
-
-  const buildOfflineDemoToken = (demoEmail) => {
-    const personas = {
-      'admin@campusiq.com': { userId: 1, name: 'System Admin', role: 'ADMIN' },
-      'tester@campusiq.com': { userId: 2, name: 'Prof. Sharma', role: 'FACULTY' },
-      'arpit@campusiq.com': { userId: 3, name: 'Arpit Verma', role: 'STUDENT' },
-      'priya@campusiq.com': { userId: 4, name: 'Priya Sharma', role: 'STUDENT' },
-    };
-    const p = personas[demoEmail] || { userId: 99, name: 'Demo User', role: 'STUDENT' };
-    return buildOfflineToken(demoEmail, p.name, p.role, p.userId);
   };
 
   const handleQuickLogin = async (demoEmail, demoPassword) => {
@@ -134,7 +142,7 @@ const Login = () => {
         navigate('/');
         return;
       }
-      const msg = err.response?.data?.message || 'Unable to reach authentication gateway.';
+      const msg = err.response?.data?.message || 'Unable to sign in with selected account.';
       setError(msg);
     } finally {
       setLoading(false);
@@ -143,112 +151,66 @@ const Login = () => {
 
   return (
     <div className="login-page">
-      <div className="login-shell">
-        <section className="login-showcase" aria-label="CampusIQ Platform Overview">
-          <div>
-            <div className="login-brand-row">
-              <div className="login-logo-mark" aria-hidden="true">
-                <GraduationCap size={18} />
-              </div>
-              <span className="login-brand-name">CampusIQ</span>
-            </div>
+      <header className="login-topbar">
+        <div className="login-brand">
+          <BrandMark size={24} />
+          <span className="login-brand-name">CampusIQ</span>
+          <span className="login-brand-sep" aria-hidden="true">/</span>
+          <span className="login-term-label">CS Assessment Portal · 2026</span>
+        </div>
+        <button
+          type="button"
+          className="login-theme-btn"
+          onClick={toggleTheme}
+          aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+          title={theme === 'light' ? 'Dark mode' : 'Light mode'}
+        >
+          {theme === 'light' ? <Moon size={15} aria-hidden="true" /> : <Sun size={15} aria-hidden="true" />}
+          <span>{theme === 'light' ? 'Dark' : 'Light'}</span>
+        </button>
+      </header>
 
-            <div className="login-eyebrow">Competitive Coding &amp; Benchmarking</div>
+      <main className="login-main">
+        <div className="login-card">
+          <div className="login-status-pill">
+            <span className="login-status-dot" aria-hidden="true" />
+            <span>Assessment window open · Round 2 active</span>
+          </div>
 
-            <h1 className="login-hero-title">
-              Structured technical assessment for engineering cohorts.
-            </h1>
-
-            <p className="login-hero-desc">
-              Author timed coding contests, evaluate multi-language submissions through Kafka pipelines,
-              and track real-time standings backed by Redis Sorted Sets.
+          <div className="login-heading">
+            <h1>{authMode === 'register' ? 'Create an account' : 'Sign in to CampusIQ'}</h1>
+            <p>
+              {authMode === 'register'
+                ? 'Enroll with your institutional email to enter scheduled labs and contests.'
+                : 'Enter your institutional email and password to open your workspace.'}
             </p>
           </div>
 
-          <ul className="login-spec-list">
-            <li className="login-spec-item">
-              <Code2 size={17} className="login-spec-icon" aria-hidden="true" />
-              <div>
-                <h4>Integrated Monaco Workspace</h4>
-                <p>Java 21, Python 3.12, C++ 20, and JavaScript with custom stdin execution.</p>
-              </div>
-            </li>
-
-            <li className="login-spec-item">
-              <Activity size={17} className="login-spec-icon" aria-hidden="true" />
-              <div>
-                <h4>Real-Time Rank Streaming</h4>
-                <p>Live leaderboard snapshots synchronized over STOMP WebSockets.</p>
-              </div>
-            </li>
-
-            <li className="login-spec-item">
-              <Shield size={17} className="login-spec-icon" aria-hidden="true" />
-              <div>
-                <h4>Role-Scoped Views</h4>
-                <p>Dedicated workflows for Administrators, Faculty authors, and Students.</p>
-              </div>
-            </li>
-          </ul>
-
-          <div className="login-metrics-bar">
-            <div className="login-metric">
-              <strong>7 Services</strong>
-              <span>Spring Boot cluster</span>
-            </div>
-            <div className="login-metric">
-              <strong>O(log N)</strong>
-              <span>Redis ZSet ranking</span>
-            </div>
-            <div className="login-metric">
-              <strong>4 Runtimes</strong>
-              <span>IDE languages</span>
-            </div>
-          </div>
-        </section>
-
-        <section className="login-container">
-          <div className="login-header-mobile">
-            <div className="login-logo-mark" aria-hidden="true">
-              <GraduationCap size={18} />
-            </div>
-            <span className="login-brand-name">CampusIQ</span>
-          </div>
-
-          <div className="auth-mode-tabs" role="tablist" aria-label="Authentication Mode">
+          <div className="auth-tabs" role="tablist" aria-label="Authentication mode">
             <button
               type="button"
               role="tab"
               aria-selected={authMode === 'login'}
-              className={`auth-mode-tab ${authMode === 'login' ? 'active' : ''}`}
+              className={`auth-tab ${authMode === 'login' ? 'active' : ''}`}
               onClick={() => {
                 setAuthMode('login');
                 setError('');
               }}
             >
-              Sign In
+              Sign in
             </button>
             <button
               type="button"
               role="tab"
               aria-selected={authMode === 'register'}
-              className={`auth-mode-tab ${authMode === 'register' ? 'active' : ''}`}
+              className={`auth-tab ${authMode === 'register' ? 'active' : ''}`}
               onClick={() => {
                 setAuthMode('register');
                 setError('');
               }}
             >
-              Create Account
+              Create account
             </button>
-          </div>
-
-          <div className="login-form-head">
-            <h2>{authMode === 'register' ? 'Create account' : 'Sign in'}</h2>
-            <p className="login-subtitle">
-              {authMode === 'register'
-                ? 'Register as a Student or Faculty member to join campus contests.'
-                : 'Use your institutional account or choose a demo persona below.'}
-            </p>
           </div>
 
           <form className="login-form" onSubmit={handleSubmit}>
@@ -262,7 +224,7 @@ const Login = () => {
             {authMode === 'register' && (
               <>
                 <div className="form-group">
-                  <label htmlFor="register-name">Full Name</label>
+                  <label htmlFor="register-name">Full name</label>
                   <div className="input-with-icon">
                     <span className="input-leading-icon" aria-hidden="true">
                       <User size={15} />
@@ -271,6 +233,7 @@ const Login = () => {
                       id="register-name"
                       type="text"
                       placeholder="Aarav Mehta"
+                      autoComplete="name"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       required
@@ -279,22 +242,22 @@ const Login = () => {
                 </div>
 
                 <div className="form-group">
-                  <label htmlFor="register-role">Account Role</label>
+                  <label htmlFor="register-role">Role</label>
                   <select
                     id="register-role"
                     className="auth-select"
                     value={role}
                     onChange={(e) => setRole(e.target.value)}
                   >
-                    <option value="STUDENT">Student Competitor</option>
-                    <option value="FACULTY">Faculty Instructor</option>
+                    <option value="STUDENT">Student</option>
+                    <option value="FACULTY">Faculty / Teaching Staff</option>
                   </select>
                 </div>
               </>
             )}
 
             <div className="form-group">
-              <label htmlFor="login-email">Email Address</label>
+              <label htmlFor="login-email">Email</label>
               <div className="input-with-icon">
                 <span className="input-leading-icon" aria-hidden="true">
                   <Mail size={15} />
@@ -302,7 +265,8 @@ const Login = () => {
                 <input
                   id="login-email"
                   type="email"
-                  placeholder="you@campusiq.com"
+                  placeholder="name@campusiq.com"
+                  autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   autoCapitalize="none"
@@ -314,7 +278,18 @@ const Login = () => {
             </div>
 
             <div className="form-group">
-              <label htmlFor="login-password">Password</label>
+              <div className="form-label-row">
+                <label htmlFor="login-password">Password</label>
+                {authMode === 'login' && (
+                  <button
+                    type="button"
+                    className="form-link-btn"
+                    onClick={() => setError('Contact your course coordinator or open Sandbox accounts below to sign in.')}
+                  >
+                    Forgot password?
+                  </button>
+                )}
+              </div>
               <div className="input-with-icon">
                 <span className="input-leading-icon" aria-hidden="true">
                   <Lock size={15} />
@@ -322,7 +297,8 @@ const Login = () => {
                 <input
                   id="login-password"
                   type={showPassword ? 'text' : 'password'}
-                  placeholder={authMode === 'register' ? 'Minimum 6 characters' : 'Enter your password'}
+                  placeholder={authMode === 'register' ? 'At least 6 characters' : '••••••••'}
+                  autoComplete={authMode === 'register' ? 'new-password' : 'current-password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   minLength={authMode === 'register' ? 6 : undefined}
@@ -340,87 +316,65 @@ const Login = () => {
             </div>
 
             {authMode === 'login' && (
-              <div className="form-row">
-                <label>
-                  <input type="checkbox" defaultChecked /> Remember session
-                </label>
-                <button
-                  type="button"
-                  className="form-link-btn"
-                  onClick={() => setError('Select a demo persona below or contact admin@campusiq.com to reset.')}
-                >
-                  Forgot password?
-                </button>
-              </div>
+              <label className="remember-check">
+                <input type="checkbox" defaultChecked /> Keep me signed in on this browser
+              </label>
             )}
 
             <button type="submit" className="btn-login" disabled={loading}>
               {loading
                 ? authMode === 'register'
-                  ? 'Creating Account…'
-                  : 'Authenticating…'
+                  ? 'Creating account…'
+                  : 'Signing in…'
                 : authMode === 'register'
-                ? 'Create Account'
-                : 'Sign In'}
+                ? 'Create account'
+                : 'Continue'}
               {!loading && <ArrowRight size={15} aria-hidden="true" />}
             </button>
           </form>
 
-          <div className="persona-selector">
-            <div className="persona-title">Quick Demo Access</div>
-            <div className="persona-grid">
-              <button
-                type="button"
-                className="persona-btn admin"
-                onClick={() => handleQuickLogin('admin@campusiq.com', 'admin123')}
-                disabled={loading}
-              >
-                <span className="role-tag">
-                  <ShieldCheck size={12} aria-hidden="true" /> ADMIN
-                </span>
-                <span className="name-tag">System Admin</span>
-              </button>
-              <button
-                type="button"
-                className="persona-btn faculty"
-                onClick={() => handleQuickLogin('tester@campusiq.com', 'password123')}
-                disabled={loading}
-              >
-                <span className="role-tag">
-                  <BookOpen size={12} aria-hidden="true" /> FACULTY
-                </span>
-                <span className="name-tag">Prof. Sharma (DSA)</span>
-              </button>
-              <button
-                type="button"
-                className="persona-btn student"
-                onClick={() => handleQuickLogin('arpit@campusiq.com', 'password123')}
-                disabled={loading}
-              >
-                <span className="role-tag">
-                  <GraduationCap size={12} aria-hidden="true" /> STUDENT
-                </span>
-                <span className="name-tag">Arpit Verma (#2)</span>
-              </button>
-              <button
-                type="button"
-                className="persona-btn student"
-                onClick={() => handleQuickLogin('priya@campusiq.com', 'password123')}
-                disabled={loading}
-              >
-                <span className="role-tag">
-                  <GraduationCap size={12} aria-hidden="true" /> STUDENT
-                </span>
-                <span className="name-tag">Priya Sharma (#3)</span>
-              </button>
-            </div>
-          </div>
+          <div className="demo-disclosure">
+            <button
+              type="button"
+              className="demo-disclosure-trigger"
+              aria-expanded={demoOpen}
+              onClick={() => setDemoOpen((prev) => !prev)}
+            >
+              <span>Sandbox &amp; evaluation accounts</span>
+              <ChevronDown
+                size={14}
+                aria-hidden="true"
+                className={`demo-chevron ${demoOpen ? 'open' : ''}`}
+              />
+            </button>
 
-          <p className="login-register">
-            Account provisioning: <span>admin@campusiq.com</span>
-          </p>
-        </section>
-      </div>
+            {demoOpen && (
+              <div className="demo-account-list">
+                {DEMO_ACCOUNTS.map((acc) => (
+                  <button
+                    key={acc.email}
+                    type="button"
+                    className="demo-account-row"
+                    onClick={() => handleQuickLogin(acc.email, acc.pass)}
+                    disabled={loading}
+                  >
+                    <div className="demo-account-meta">
+                      <span className="demo-account-name">{acc.label}</span>
+                      <span className="demo-account-email">{acc.email}</span>
+                    </div>
+                    <span className="demo-account-role">{acc.role}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <p className="login-footnote">
+          Course enrollment or SSO issues? Reach out to{' '}
+          <span className="login-footnote-code">admin@campusiq.com</span>
+        </p>
+      </main>
     </div>
   );
 };

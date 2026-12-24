@@ -2,18 +2,23 @@ import React, { useState, useEffect, useContext, useRef } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import axios from 'axios';
 import {
+  AlertCircle,
   ArrowLeft,
   BarChart3,
   Check,
   CheckCircle2,
   Clock,
   Code2,
+  Moon,
   Play,
+  Sun,
   Trophy,
 } from 'lucide-react';
-import { AuthContext } from '../../context/AuthContext';
+import { AuthContext } from '../../context/authStore';
+import { useTheme } from '../../context/themeStore';
 import ProblemDescription from './ProblemDescription';
-import CodeEditor, { STARTER_CODE } from './CodeEditor';
+import CodeEditor from './CodeEditor';
+import { STARTER_CODE } from './starterCode';
 import TestConsole from './TestConsole';
 import LiveRankDrawer from './LiveRankDrawer';
 import { PROBLEM_BANK, getProblemById } from './problemBankData';
@@ -55,6 +60,7 @@ const ProblemSolver = () => {
   const location = useLocation();
   const isProblemRoute = location.pathname.startsWith('/problem');
   const { token } = useContext(AuthContext);
+  const { theme, toggleTheme } = useTheme();
 
   const [contest, setContest] = useState(null);
   const [contestProblems, setContestProblems] = useState([]);
@@ -70,10 +76,31 @@ const ProblemSolver = () => {
   const [submitting, setSubmitting] = useState(false);
   const [verdict, setVerdict] = useState(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [toastMessage, setToastMessage] = useState('');
+  const [toast, setToast] = useState({ message: '', type: 'success' });
 
   // Store per-problem code drafts when switching Q1/Q2/Q3
   const draftsRef = useRef({});
+  const languageRef = useRef(language);
+  const shortcutsRef = useRef({});
+
+  useEffect(() => {
+    languageRef.current = language;
+  }, [language]);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (!(e.ctrlKey || e.metaKey) || e.key !== 'Enter') return;
+      if (running || submitting) return;
+      e.preventDefault();
+      if (e.shiftKey) {
+        shortcutsRef.current.submit?.();
+      } else {
+        shortcutsRef.current.run?.();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [running, submitting]);
 
   const evaluateCustomInputFallback = (inputStr, probId) => {
     if (!inputStr || !inputStr.trim()) {
@@ -102,28 +129,33 @@ const ProblemSolver = () => {
   };
 
   useEffect(() => {
-    if (isProblemRoute) {
-      const bankProblem = getProblemById(id || 1);
-      setContestProblems([bankProblem]);
-      setSelectedProblemIdx(0);
-      setProblem(bankProblem);
-      setContest({
-        id: 0,
-        title: 'Problem Bank Practice',
-        subject: bankProblem.category,
-        difficulty: bankProblem.difficulty,
-      });
-      setCode(bankProblem.starterCode?.[language] || STARTER_CODE[language]);
-      return;
-    }
+    let active = true;
 
-    const fetchContestData = async () => {
+    const loadWorkspace = async () => {
+      const lang = languageRef.current;
+      if (isProblemRoute) {
+        const bankProblem = getProblemById(id || 1);
+        if (!active) return;
+        setContestProblems([bankProblem]);
+        setSelectedProblemIdx(0);
+        setProblem(bankProblem);
+        setContest({
+          id: 0,
+          title: 'Problem Bank Practice',
+          subject: bankProblem.category,
+          difficulty: bankProblem.difficulty,
+        });
+        setCode(bankProblem.starterCode?.[lang] || STARTER_CODE[lang]);
+        return;
+      }
+
       try {
         const authHeader = token ? { Authorization: `Bearer ${token}` } : {};
         const contestRes = await axios.get(
           `${import.meta.env.VITE_API_URL}/contests/${contestId}`,
           { headers: authHeader }
         );
+        if (!active) return;
         if (contestRes.data && typeof contestRes.data === 'object' && contestRes.data.title) {
           setContest({
             ...contestRes.data,
@@ -143,12 +175,13 @@ const ProblemSolver = () => {
           `${import.meta.env.VITE_API_URL}/contests/${contestId}/problems`,
           { headers: authHeader }
         );
+        if (!active) return;
         if (Array.isArray(problemsRes.data) && problemsRes.data.length > 0) {
           const enriched = problemsRes.data.map(enrichProblemWithBank);
           setContestProblems(enriched);
           setSelectedProblemIdx(0);
           setProblem(enriched[0]);
-          setCode(enriched[0].starterCode?.[language] || STARTER_CODE[language]);
+          setCode(enriched[0].starterCode?.[lang] || STARTER_CODE[lang]);
         } else {
           const fallbackSet = PROBLEM_BANK.slice(0, 3);
           setContestProblems(fallbackSet);
@@ -156,6 +189,7 @@ const ProblemSolver = () => {
           setProblem(fallbackSet[0]);
         }
       } catch (err) {
+        if (!active) return;
         console.warn('Could not load contest from API, using fallback defaults:', err.message);
         const fallbackSet = PROBLEM_BANK.slice(0, 3);
         setContest({
@@ -171,19 +205,26 @@ const ProblemSolver = () => {
       }
     };
 
-    fetchContestData();
+    loadWorkspace();
+    return () => {
+      active = false;
+    };
   }, [contestId, id, isProblemRoute, token]);
 
   useEffect(() => {
     if (isProblemRoute || !contest?.endTime) {
-      setCountdownText(null);
-      return;
+      return undefined;
     }
     const update = () => setCountdownText(formatCountdown(contest.endTime));
-    update();
+    const initTimer = setTimeout(update, 0);
     const timer = setInterval(update, 1000);
-    return () => clearInterval(timer);
+    return () => {
+      clearTimeout(initTimer);
+      clearInterval(timer);
+    };
   }, [contest?.endTime, isProblemRoute]);
+
+  const visibleCountdown = !isProblemRoute && contest?.endTime ? countdownText : null;
 
   const handleSelectContestProblem = (idx) => {
     if (idx === selectedProblemIdx || !contestProblems[idx]) return;
@@ -199,9 +240,9 @@ const ProblemSolver = () => {
     setCode(saved || nextProb.starterCode?.[language] || STARTER_CODE[language]);
   };
 
-  const showToast = (msg) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(''), 4000);
+  const showToast = (message, type = 'success') => {
+    setToast({ message, type });
+    setTimeout(() => setToast({ message: '', type: 'success' }), 4000);
   };
 
   // Real backend execution via POST /api/evaluations/run (with offline static fallback)
@@ -247,7 +288,8 @@ const ProblemSolver = () => {
       showToast(
         data.status === 'ACCEPTED'
           ? 'All sample assertions passed.'
-          : `${data.status.replace(/_/g, ' ')}: check console diagnostics.`
+          : `${data.status.replace(/_/g, ' ')}: check console diagnostics.`,
+        data.status === 'ACCEPTED' ? 'success' : 'error'
       );
     } catch (err) {
       const status = err.response?.status;
@@ -335,7 +377,7 @@ const ProblemSolver = () => {
         setSolvedProblemIds((prev) => new Set(prev).add(probId));
         showToast(`Submission #${created.id} Accepted (+${finalSub.score ?? problem?.points ?? 100} pts)`);
       } else {
-        showToast(`Submission #${created.id}: ${finalStatus} (${finalSub.score ?? 0} pts)`);
+        showToast(`Submission #${created.id}: ${finalStatus} (${finalSub.score ?? 0} pts)`, 'error');
       }
     } catch (err) {
       const status = err.response?.status;
@@ -360,6 +402,10 @@ const ProblemSolver = () => {
     }
   };
 
+  useEffect(() => {
+    shortcutsRef.current = { run: handleRunCode, submit: handleSubmitCode };
+  });
+
   return (
     <div className="solver-page">
       <header className="solver-header">
@@ -382,14 +428,23 @@ const ProblemSolver = () => {
           <span className="live-status-dot">
             <span className="dot" aria-hidden="true" /> {isProblemRoute ? 'Practice Mode' : 'Live'}
           </span>
-          {countdownText && (
+          {visibleCountdown && (
             <span className="contest-timer-pill" title="Remaining contest time">
-              <Clock size={12} aria-hidden="true" /> {countdownText}
+              <Clock size={12} aria-hidden="true" /> {visibleCountdown}
             </span>
           )}
         </div>
 
         <div className="solver-header-right">
+          <button
+            type="button"
+            className="btn-solver-theme"
+            onClick={toggleTheme}
+            aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+            title={theme === 'light' ? 'Dark mode' : 'Light mode'}
+          >
+            {theme === 'light' ? <Moon size={14} aria-hidden="true" /> : <Sun size={14} aria-hidden="true" />}
+          </button>
           {!isProblemRoute && (
             <button
               type="button"
@@ -419,10 +474,14 @@ const ProblemSolver = () => {
         </div>
       </header>
 
-      {toastMessage && (
-        <div className="solver-toast-banner" role="status">
-          <CheckCircle2 size={15} aria-hidden="true" />
-          <span>{toastMessage}</span>
+      {toast.message && (
+        <div className={`solver-toast-banner ${toast.type === 'error' ? 'error' : ''}`} role="status">
+          {toast.type === 'error' ? (
+            <AlertCircle size={15} aria-hidden="true" />
+          ) : (
+            <CheckCircle2 size={15} aria-hidden="true" />
+          )}
+          <span>{toast.message}</span>
         </div>
       )}
 
@@ -442,7 +501,7 @@ const ProblemSolver = () => {
                     onClick={() => handleSelectContestProblem(idx)}
                   >
                     <span>Q{idx + 1}</span>
-                    {isSolved && <CheckCircle2 size={12} color="#4ade80" aria-hidden="true" />}
+                    {isSolved && <CheckCircle2 size={12} color="var(--accent-green-text)" aria-hidden="true" />}
                   </button>
                 );
               })}

@@ -1,17 +1,16 @@
 import React, { useContext } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
-import { AuthContext } from './context/AuthContext';
+import { AuthContext } from './context/authStore';
 import Login from './components/Login';
 import Dashboard from './components/Dashboard';
 import ProblemSolver from './components/solver/ProblemSolver';
 
-const App = () => {
+const PrivateRoute = ({ children }) => {
   const { token } = useContext(AuthContext);
+  return token ? children : <Navigate to="/login" replace />;
+};
 
-  const PrivateRoute = ({ children }) => {
-    return token ? children : <Navigate to="/login" replace />;
-  };
-
+const App = () => {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />

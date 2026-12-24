@@ -59,7 +59,7 @@ spring:
           predicates:
             - Path=/api/leaderboard/**
         - id: leaderboard-ws
-          uri: ws://${LEADERBOARD_SERVICE_HOST:localhost}:8085
+          uri: http://${LEADERBOARD_SERVICE_HOST:localhost}:8085
           predicates:
             - Path=/ws/**
         - id: analytics-service

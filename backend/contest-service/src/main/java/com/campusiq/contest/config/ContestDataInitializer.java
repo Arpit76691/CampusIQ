@@ -23,19 +23,26 @@ public class ContestDataInitializer implements CommandLineRunner {
     @Override
     public void run(String... args) {
         Contest contest1 = contestRepository.findById(1L).orElse(null);
+        LocalDateTime now = LocalDateTime.now();
         if (contest1 == null && contestRepository.count() == 0) {
             contest1 = contestRepository.save(Contest.builder()
                     .title("Java & Algorithms Championship")
                     .description("Solve core DSA challenges including Two Sum, Binary Tree Zigzag Traversal, and LRU Cache Design.")
                     .subject("DSA")
                     .difficulty("Medium")
-                    .startTime(LocalDateTime.now().minusMinutes(30))
-                    .endTime(LocalDateTime.now().plusHours(4))
+                    .startTime(now.minusMinutes(30))
+                    .endTime(now.plusHours(10))
                     .maxParticipants(350)
                     .status(ContestStatus.LIVE)
                     .createdBy(2L)
                     .build());
             log.info("Seeded default Contest #1: {}", contest1.getTitle());
+        } else if (contest1 != null && (contest1.getEndTime() == null || contest1.getEndTime().isBefore(now.plusHours(6)))) {
+            contest1.setStartTime(now.minusMinutes(30));
+            contest1.setEndTime(now.plusHours(10));
+            contest1.setStatus(ContestStatus.LIVE);
+            contest1 = contestRepository.save(contest1);
+            log.info("Refreshed live assessment window for Contest #1 until {}", contest1.getEndTime());
         }
 
         if (contest1 != null && problemRepository.countByContestId(contest1.getId()) <= 1) {

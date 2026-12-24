@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Trophy, X } from 'lucide-react';
-import { useWS } from '../../context/WSContext';
+import { useWS } from '../../context/wsStore';
 
 const LiveRankDrawer = ({ isOpen, onClose, contestId = 1 }) => {
   const { subscribeToLeaderboard, connected } = useWS();

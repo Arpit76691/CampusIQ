@@ -15,7 +15,8 @@ public class RouteValidator {
             "/api/auth/refresh",
             "/api/auth/validate",
             "/api/auth/forgot-password",
-            "/api/auth/reset-password"
+            "/api/auth/reset-password",
+            "/ws"
     );
 
     public Predicate<ServerHttpRequest> isSecured =

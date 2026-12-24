@@ -1,61 +1,50 @@
-import React, { useState, useEffect, useContext } from 'react';
+import React, { useState, useEffect, useContext, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import {
-  LayoutDashboard,
-  Trophy,
-  Code2,
-  BarChart3,
-  Target,
-  TrendingUp,
-  FileCode2,
   Bell,
-  GraduationCap,
-  LogOut,
   Search,
   Menu,
   X,
   Plus,
   Play,
-  Zap,
-  Server,
-  Users,
+  LogOut,
   ArrowLeftRight,
-  Flame,
   CheckCircle2,
-  Award,
+  XCircle,
+  Clock,
   ChevronRight,
-  ShieldCheck,
-  BookOpen,
+  ChevronDown,
+  Sun,
+  Moon,
+  Code2,
+  Layers,
   Database,
   Globe,
   Cloud,
   Cpu,
-  Layers,
-  Activity,
-  Terminal,
-  XCircle,
-  Clock,
 } from 'lucide-react';
-import { AuthContext } from '../context/AuthContext';
+import { AuthContext } from '../context/authStore';
+import { useTheme } from '../context/themeStore';
+import BrandMark from './BrandMark';
 import CreateContestModal from './CreateContestModal';
 import SkillRadar from './SkillRadar';
+import ActivityHeatmap from './ActivityHeatmap';
 import './Dashboard.css';
 
-const SIDEBAR_ITEMS = [
-  { id: 'dashboard', Icon: LayoutDashboard, label: 'Dashboard' },
-  { id: 'contests', Icon: Trophy, label: 'Contests', badge: '3' },
-  { id: 'problems', Icon: Code2, label: 'Problem Bank' },
-  { id: 'leaderboard', Icon: BarChart3, label: 'Leaderboard' },
-  { id: 'skills', Icon: Target, label: 'Skill Tracker' },
-  { id: 'analytics', Icon: TrendingUp, label: 'Analytics' },
-  { id: 'submissions', Icon: FileCode2, label: 'Submissions' },
-  { id: 'notifications', Icon: Bell, label: 'Notifications', badge: '5' },
+const NAV_ITEMS = [
+  { id: 'dashboard', label: 'Overview' },
+  { id: 'contests', label: 'Contests' },
+  { id: 'problems', label: 'Problemset' },
+  { id: 'leaderboard', label: 'Standings' },
+  { id: 'submissions', label: 'Submissions' },
+  { id: 'skills', label: 'Skills' },
+  { id: 'analytics', label: 'Analytics' },
 ];
 
 const DEFAULT_CONTESTS = [
-  { id: 1, name: 'Java & Algorithms Championship', subject: 'DSA', difficulty: 'Medium', participants: 342, time: 'Live Now', status: 'live' },
-  { id: 2, name: 'DBMS Fundamentals Quiz', subject: 'DBMS', difficulty: 'Medium', participants: 215, time: 'Tomorrow 10:00 AM', status: 'upcoming' },
+  { id: 1, name: 'Java & Algorithms Championship', subject: 'DSA', difficulty: 'Medium', participants: 342, time: 'Live now', status: 'live' },
+  { id: 2, name: 'DBMS Fundamentals Quiz', subject: 'DBMS', difficulty: 'Medium', participants: 215, time: 'Tomorrow, 10:00 AM', status: 'upcoming' },
   { id: 3, name: 'CN Protocol Challenge', subject: 'CN', difficulty: 'Hard', participants: 178, time: 'Nov 20, 2:00 PM', status: 'upcoming' },
   { id: 4, name: 'Cloud Basics Contest', subject: 'CC', difficulty: 'Easy', participants: 290, time: 'Ended', status: 'ended' },
   { id: 5, name: 'FSD React Challenge', subject: 'FSD', difficulty: 'Medium', participants: 410, time: 'Ended', status: 'ended' },
@@ -81,20 +70,20 @@ const DEFAULT_LEADERBOARD = [
 ];
 
 const SKILLS = [
-  { id: 'dsa', Icon: Layers, label: 'DSA', shortLabel: 'DSA', color: '#3b82f6', solved: 134, total: 200, pct: 67, level: 'Advanced' },
-  { id: 'dbms', Icon: Database, label: 'DBMS', shortLabel: 'DBMS', color: '#22c55e', solved: 78, total: 120, pct: 65, level: 'Intermediate' },
-  { id: 'cn', Icon: Globe, label: 'Computer Networks', shortLabel: 'CN', color: '#06b6d4', solved: 52, total: 100, pct: 52, level: 'Intermediate' },
-  { id: 'cc', Icon: Cloud, label: 'Cloud Computing', shortLabel: 'Cloud', color: '#eab308', solved: 40, total: 90, pct: 44, level: 'Novice' },
-  { id: 'fsd', Icon: Code2, label: 'Full Stack Dev', shortLabel: 'FSD', color: '#3b82f6', solved: 95, total: 150, pct: 63, level: 'Advanced' },
-  { id: 'os', Icon: Cpu, label: 'OS Concepts', shortLabel: 'OS', color: '#94a3b8', solved: 61, total: 110, pct: 55, level: 'Intermediate' },
+  { id: 'dsa', Icon: Layers, label: 'Data Structures & Algorithms', shortLabel: 'DSA', solved: 134, total: 200, pct: 67, level: 'Advanced' },
+  { id: 'dbms', Icon: Database, label: 'Database Systems', shortLabel: 'DBMS', solved: 78, total: 120, pct: 65, level: 'Intermediate' },
+  { id: 'cn', Icon: Globe, label: 'Computer Networks', shortLabel: 'CN', solved: 52, total: 100, pct: 52, level: 'Intermediate' },
+  { id: 'cc', Icon: Cloud, label: 'Cloud Computing', shortLabel: 'Cloud', solved: 40, total: 90, pct: 44, level: 'Developing' },
+  { id: 'fsd', Icon: Code2, label: 'Full Stack Development', shortLabel: 'FSD', solved: 95, total: 150, pct: 63, level: 'Advanced' },
+  { id: 'os', Icon: Cpu, label: 'Operating Systems', shortLabel: 'OS', solved: 61, total: 110, pct: 55, level: 'Intermediate' },
 ];
 
 const DEFAULT_ACTIVITY = [
-  { type: 'green', text: <><strong>You</strong> solved <strong>Two Sum Problem</strong> in Java</>, time: '2 minutes ago' },
-  { type: 'purple', text: <><strong>Java &amp; Algorithms Championship</strong> is now live!</>, time: '15 minutes ago' },
-  { type: 'orange', text: <><strong>Priya Sharma</strong> overtook your rank in Batch leaderboard</>, time: '1 hour ago' },
-  { type: 'blue', text: <><strong>DBMS Fundamentals Quiz</strong> starts tomorrow</>, time: '3 hours ago' },
-  { type: 'green', text: <><strong>You</strong> completed the <strong>CN Protocol</strong> skill badge</>, time: 'Yesterday' },
+  { type: 'green', text: <><strong>You</strong> passed <strong>Two Sum Problem</strong> in Java</>, time: '2 minutes ago' },
+  { type: 'blue', text: <><strong>Java &amp; Algorithms Championship</strong> is open for submissions</>, time: '15 minutes ago' },
+  { type: 'orange', text: <><strong>Priya Sharma</strong> moved ahead in CSE-A/B standings</>, time: '1 hour ago' },
+  { type: 'blue', text: <><strong>DBMS Fundamentals Quiz</strong> scheduled for tomorrow 10:00 AM</>, time: '3 hours ago' },
+  { type: 'green', text: <><strong>CN Protocol</strong> track milestone unlocked</>, time: 'Yesterday' },
 ];
 
 const FACULTY_ALL_SUBMISSIONS = [
@@ -108,44 +97,41 @@ const FACULTY_ALL_SUBMISSIONS = [
 
 const SEEDED_USERS = [
   { id: 1, name: 'System Administrator', email: 'admin@campusiq.com', role: 'ADMIN', batch: 'Platform Staff', status: 'ACTIVE' },
-  { id: 2, name: 'Prof. Sharma (Tester)', email: 'tester@campusiq.com', role: 'FACULTY', batch: 'CSE Faculty', status: 'ACTIVE' },
-  { id: 3, name: 'Arpit Verma', email: 'arpit@campusiq.com', role: 'STUDENT', batch: 'CSE-A 2025 (Rank #2)', status: 'ACTIVE' },
-  { id: 4, name: 'Priya Sharma', email: 'priya@campusiq.com', role: 'STUDENT', batch: 'CSE-B 2025 (Rank #3)', status: 'ACTIVE' },
-  { id: 5, name: 'Rahul Singh', email: 'rahul@campusiq.com', role: 'STUDENT', batch: 'CSE-A 2025 (Rank #4)', status: 'ACTIVE' },
+  { id: 2, name: 'Prof. Sharma', email: 'tester@campusiq.com', role: 'FACULTY', batch: 'CSE Faculty', status: 'ACTIVE' },
+  { id: 3, name: 'Arpit Verma', email: 'arpit@campusiq.com', role: 'STUDENT', batch: 'CSE-A 2025', status: 'ACTIVE' },
+  { id: 4, name: 'Priya Sharma', email: 'priya@campusiq.com', role: 'STUDENT', batch: 'CSE-B 2025', status: 'ACTIVE' },
+  { id: 5, name: 'Rahul Singh', email: 'rahul@campusiq.com', role: 'STUDENT', batch: 'CSE-A 2025', status: 'ACTIVE' },
   { id: 6, name: 'Test User', email: 'test@campusiq.com', role: 'STUDENT', batch: 'CSE-C 2025', status: 'ACTIVE' },
 ];
 
 const MICROSERVICES_LIST = [
-  { name: 'API Gateway', port: ':8080', tech: 'Spring Cloud Gateway' },
-  { name: 'Auth Service', port: ':8081', tech: 'Spring Security · JWT' },
-  { name: 'Contest Service', port: ':8082', tech: 'Spring Data JPA' },
-  { name: 'Submission Service', port: ':8083', tech: 'Kafka Producer' },
-  { name: 'Evaluation Service', port: ':8084', tech: 'Kafka Consumer' },
-  { name: 'Leaderboard Service', port: ':8085', tech: 'Redis ZSet · STOMP' },
-  { name: 'Analytics Service', port: ':8086', tech: 'Kafka Aggregator' },
-  { name: 'Notification Service', port: ':8087', tech: 'STOMP Alerts' },
-  { name: 'PostgreSQL DB', port: ':5432', tech: 'PostgreSQL 16' },
-  { name: 'Redis Cache', port: ':6379', tech: 'Redis 7 Alpine' },
-  { name: 'Apache Kafka Bus', port: ':9092', tech: 'Confluent 7.6' },
+  { name: 'API Gateway', port: ':8080', tech: 'Gateway Router' },
+  { name: 'Auth Service', port: ':8081', tech: 'Identity & JWT' },
+  { name: 'Contest Service', port: ':8082', tech: 'Assessments Store' },
+  { name: 'Submission Service', port: ':8083', tech: 'Submission Queue' },
+  { name: 'Evaluation Service', port: ':8084', tech: 'Code Runner' },
+  { name: 'Leaderboard Service', port: ':8085', tech: 'Live Standings' },
+  { name: 'Analytics Service', port: ':8086', tech: 'Metrics Aggregator' },
+  { name: 'Notification Service', port: ':8087', tech: 'Alert Stream' },
+  { name: 'PostgreSQL DB', port: ':5432', tech: 'Primary Store' },
+  { name: 'Redis Cache', port: ':6379', tech: 'Standings Cache' },
+  { name: 'Event Broker', port: ':9092', tech: 'Judge Bus' },
 ];
 
-const rankClass = (r) => (r === 1 ? 'gold' : r === 2 ? 'silver' : r === 3 ? 'bronze' : 'other');
-
-const RoleIcon = ({ role, size = 12 }) => {
-  if (role === 'ADMIN') return <ShieldCheck size={size} aria-hidden="true" />;
-  if (role === 'FACULTY') return <BookOpen size={size} aria-hidden="true" />;
-  return <GraduationCap size={size} aria-hidden="true" />;
-};
+const formatRoleLabel = (r) => (r === 'ADMIN' ? 'Admin' : r === 'FACULTY' ? 'Faculty' : 'Student');
 
 const Dashboard = () => {
   const { user, token, logout } = useContext(AuthContext);
+  const { theme, toggleTheme } = useTheme();
   const [active, setActive] = useState('dashboard');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [contestFilter, setContestFilter] = useState('all');
   const [problemSearch, setProblemSearch] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const [problemDiff, setProblemDiff] = useState('all');
   const navigate = useNavigate();
+  const userMenuRef = useRef(null);
 
   const initialRole = user?.role?.toUpperCase() || 'FACULTY';
   const [viewMode, setViewMode] = useState(initialRole);
@@ -162,8 +148,18 @@ const Dashboard = () => {
     MICROSERVICES_LIST.map((m) => ({ ...m, status: 'ONLINE' }))
   );
 
-  const userName = user?.name || 'Fullstack Tester';
+  const userName = user?.name || 'Candidate';
   const initials = userName.split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2);
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(e.target)) {
+        setUserMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, []);
 
   const handleSelectNav = (id) => {
     setActive(id);
@@ -179,7 +175,7 @@ const Dashboard = () => {
         ? newContest.difficulty.charAt(0).toUpperCase() + newContest.difficulty.slice(1).toLowerCase()
         : 'Medium',
       participants: newContest.maxParticipants || 150,
-      time: 'Live Now',
+      time: 'Live now',
       status: 'live',
     };
     setContestsList((prev) => [mapped, ...prev]);
@@ -215,7 +211,7 @@ const Dashboard = () => {
             subject: c.subject || 'CS',
             difficulty: c.difficulty ? c.difficulty.charAt(0) + c.difficulty.slice(1).toLowerCase() : 'Medium',
             participants: c.maxParticipants || 100,
-            time: c.status === 'UPCOMING' ? 'Live Now' : c.status || 'Active',
+            time: c.status === 'UPCOMING' || c.status === 'ACTIVE' ? 'Live now' : c.status || 'Active',
             status: 'live',
           }));
           setContestsList([...mapped, ...DEFAULT_CONTESTS.slice(1)]);
@@ -334,221 +330,166 @@ const Dashboard = () => {
     : [];
   const quickSearchProblems = problemSearch.trim() ? filteredProblems.slice(0, 4) : [];
 
-  const renderTitle = () => {
+  const onlineServiceCount = clusterNodes.filter((n) => n.status === 'ONLINE' && n.port?.startsWith(':808')).length;
+  const liveContest = contestsList.find((c) => c.status === 'live') || contestsList[0];
+
+  const liveSkills = SKILLS.map((skill) => {
+    const bonus = submissionsList.filter((s) => {
+      const verdict = (s.verdict || s.status || '').toUpperCase();
+      if (verdict !== 'ACCEPTED' && verdict !== 'EVALUATED') return false;
+      const prob = DEFAULT_PROBLEMS.find((p) => p.id === s.problemId);
+      return (prob?.category || 'DSA').toUpperCase() === skill.id.toUpperCase();
+    }).length;
+    const solved = Math.min(skill.total, skill.solved + bonus);
+    const pct = Math.round((solved / skill.total) * 100);
+    return { ...skill, solved, pct };
+  });
+
+  const liveActivity = [
+    ...notificationsList.slice(0, 3).map((n) => ({
+      type: n.type?.includes('ENDED') ? 'orange' : 'blue',
+      text: <><strong>{n.title || 'Update'}</strong> {n.message ? `— ${n.message}` : ''}</>,
+      time: n.createdAt ? new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Recent',
+    })),
+    ...submissionsList.slice(0, 3).map((s) => {
+      const v = (s.verdict || s.status || '').toUpperCase();
+      return {
+        type: v === 'ACCEPTED' || v === 'EVALUATED' ? 'green' : 'orange',
+        text: <><strong>You</strong> submitted <strong>Problem #{s.problemId}</strong> ({s.language || 'Code'}) — {v}</>,
+        time: s.submittedAt ? new Date(s.submittedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Recent',
+      };
+    }),
+    ...DEFAULT_ACTIVITY,
+  ].slice(0, 5);
+
+  const pageMeta = (() => {
     switch (active) {
       case 'dashboard':
-        return `Welcome back, ${userName.split(' ')[0]}`;
+        return {
+          title: viewMode === 'ADMIN' ? 'Department Overview' : viewMode === 'FACULTY' ? 'Course & Contest Desk' : 'Workspace Overview',
+          subtitle:
+            viewMode === 'ADMIN'
+              ? 'Manage enrolled accounts, active assessment windows, and platform health.'
+              : viewMode === 'FACULTY'
+              ? 'Author coding assessments, inspect submission accuracy, and follow cohort standings.'
+              : 'Active coding rounds, weekly practice cadence, and problem sets.',
+        };
       case 'contests':
-        return 'Campus Coding Contests';
+        return {
+          title: 'Contests & Assessments',
+          subtitle: 'Timed programming rounds and scheduled departmental evaluations.',
+        };
       case 'problems':
-        return 'Problem Bank & Practice';
+        return {
+          title: 'Problemset',
+          subtitle: 'Curated exercises across Algorithms, DBMS, Networks, OS, and Full Stack.',
+        };
       case 'leaderboard':
-        return 'Live Campus Leaderboard';
+        return {
+          title: 'Standings',
+          subtitle: 'Live cohort ranking updated on accepted submissions.',
+        };
       case 'skills':
-        return 'Skill Benchmarking & Radar';
+        return {
+          title: 'Skill Matrix',
+          subtitle: 'Topic-by-topic progress and recommended follow-up problems.',
+        };
       case 'analytics':
-        return 'Platform Analytics';
+        return {
+          title: 'Analytics & Telemetry',
+          subtitle: 'Cohort completion rates and real-time service diagnostics.',
+        };
       case 'submissions':
-        return 'Submission History';
+        return {
+          title: viewMode === 'STUDENT' ? 'My Submissions' : 'Cohort Submissions',
+          subtitle: 'Evaluated runs, execution verdicts, and earned test scores.',
+        };
       case 'notifications':
-        return 'Notification Center';
+        return {
+          title: 'Inbox & Alerts',
+          subtitle: 'Contest announcements, schedule reminders, and rank changes.',
+        };
       default:
-        return 'CampusIQ';
+        return { title: 'CampusIQ', subtitle: '' };
     }
-  };
+  })();
 
-  const renderSubtitle = () => {
-    if (active === 'dashboard') {
-      if (viewMode === 'ADMIN') return 'Platform administration, microservice nodes, and RBAC directory';
-      if (viewMode === 'FACULTY') return 'Contest authoring, cohort accuracy, and evaluation audit feed';
-      return 'Active rankings, scheduled challenges, and competency progress';
-    }
-    if (active === 'contests') {
-      return viewMode === 'STUDENT'
-        ? 'Compete in collegiate algorithmic rounds and track standings'
-        : 'Schedule, configure, and review challenges across campus cohorts';
-    }
-    if (active === 'problems') return 'Practice sets spanning DSA, DBMS, Computer Networks, and OS';
-    if (active === 'leaderboard') return 'Real-time standings synchronized via Redis Sorted Sets';
-    if (active === 'skills') return 'Domain mastery breakdown and targeted practice sets';
-    if (active === 'analytics') return 'Institutional participation metrics and real-time event stream';
-    if (active === 'submissions') {
-      return viewMode === 'STUDENT'
-        ? 'Review personal submissions, verdicts, and earned scores'
-        : 'Cohort audit feed across Submission and Evaluation services';
-    }
-    return 'Contest schedules, ranking alerts, and campus updates';
-  };
-
-  const onlineServiceCount = clusterNodes.filter((n) => n.status === 'ONLINE' && n.port?.startsWith(':808')).length;
-  const kpiCards =
+  const metricStrip =
     viewMode === 'ADMIN'
       ? [
-          { label: 'Services Online', value: `${onlineServiceCount} / 8`, meta: 'Cluster health probe', up: onlineServiceCount >= 7, Icon: Server, target: 'analytics' },
-          { label: 'Registered Accounts', value: String(directoryUsers.length), meta: 'RBAC directory', up: false, Icon: Users, target: 'analytics' },
-          { label: 'Total Contests', value: String(contestsList.length), meta: 'PostgreSQL active', up: true, Icon: Trophy, target: 'contests' },
-          { label: 'Event Bus Node', value: 'Kafka', meta: 'Broker :9092 online', up: true, Icon: Zap, target: 'analytics' },
+          { label: 'Services Online', value: `${onlineServiceCount}/8`, note: 'API nodes healthy', target: 'analytics' },
+          { label: 'Registered Users', value: String(directoryUsers.length), note: 'Active accounts', target: 'dashboard' },
+          { label: 'Contests', value: String(contestsList.length), note: '1 live round', target: 'contests' },
+          { label: 'Cohort Submissions', value: String(cohortSubmissions.length), note: 'Latest feed', target: 'submissions' },
         ]
       : viewMode === 'FACULTY'
       ? [
-          { label: 'Total Contests', value: String(contestsList.length), meta: 'Active in platform', up: true, Icon: Trophy, target: 'contests' },
-          { label: 'Total Submissions', value: '1,420', meta: 'Evaluated via Kafka', up: true, Icon: FileCode2, target: 'submissions' },
-          { label: 'Class Avg Score', value: '74%', meta: 'Cohort benchmark', up: false, Icon: TrendingUp, target: 'analytics' },
-          { label: 'Enrolled Candidates', value: '342', meta: '+18 this week', up: true, Icon: Users, target: 'leaderboard' },
+          { label: 'Active Contests', value: String(contestsList.length), note: 'Spring term 2026', target: 'contests' },
+          { label: 'Submissions Graded', value: String(analyticsData?.totalSubmissions || cohortSubmissions.length || 1420), note: 'Automated runner', target: 'submissions' },
+          { label: 'Cohort Average', value: `${analyticsData?.averagePlatformScore ? Math.round(analyticsData.averagePlatformScore) : 74}%`, note: 'Pass rate', target: 'analytics' },
+          { label: 'Enrolled Students', value: String(analyticsData?.totalStudents || 342), note: 'CSE 2025 cohorts', target: 'leaderboard' },
         ]
       : [
-          { label: 'Total Points', value: '2,847', meta: '+125 this week', up: true, Icon: Trophy, target: 'leaderboard' },
-          { label: 'Problems Solved', value: '460', meta: '+12 today', up: true, Icon: CheckCircle2, target: 'problems' },
-          { label: 'Batch Rank', value: '#1', meta: 'CSE-A 2025', up: true, Icon: Award, target: 'leaderboard' },
-          { label: 'Day Streak', value: '23', meta: 'Personal best', up: false, Icon: Flame, target: 'analytics' },
+          { label: 'Contest Rating', value: '2,847', note: 'Batch rank #1', target: 'leaderboard' },
+          { label: 'Problems Solved', value: String(submissionsList.length > 0 ? 460 + submissionsList.length : 460), note: 'Across 6 tracks', target: 'problems' },
+          { label: 'Active Streak', value: '23d', note: 'Personal best', target: 'skills' },
+          { label: 'Pending Rounds', value: String(contestsList.filter((c) => c.status !== 'ended').length), note: 'Next open now', target: 'contests' },
         ];
 
+  const cycleRoleView = () => {
+    setViewMode((prev) => {
+      if (prev === 'ADMIN') return 'FACULTY';
+      if (prev === 'FACULTY') return 'STUDENT';
+      return user?.role?.toUpperCase() === 'ADMIN' ? 'ADMIN' : 'FACULTY';
+    });
+    setUserMenuOpen(false);
+  };
+
   return (
-    <div className="app-layout">
-      <div
-        className={`sidebar-backdrop ${mobileNavOpen ? 'open' : ''}`}
-        onClick={() => setMobileNavOpen(false)}
-        aria-hidden="true"
-      />
-
-      <aside className={`sidebar ${mobileNavOpen ? 'open' : ''}`} aria-label="Main Navigation">
-        <div className="sidebar-logo">
-          <div className="sidebar-logo-brand">
-            <div className="sidebar-logo-icon" aria-hidden="true">
-              <GraduationCap size={17} />
-            </div>
-            <h2>CampusIQ</h2>
-          </div>
-          <button
-            type="button"
-            className="sidebar-close-mobile"
-            onClick={() => setMobileNavOpen(false)}
-            aria-label="Close navigation menu"
-          >
-            <X size={16} aria-hidden="true" />
-          </button>
-        </div>
-
-        <nav className="sidebar-nav">
-          <span className="sidebar-section-label">Workspace</span>
-          {SIDEBAR_ITEMS.slice(0, 5).map(({ id, Icon, label, badge }) => (
-            <button
-              key={id}
-              type="button"
-              className={`sidebar-item ${active === id ? 'active' : ''}`}
-              onClick={() => handleSelectNav(id)}
-              aria-current={active === id ? 'page' : undefined}
-            >
-              <span className="sidebar-item-icon" aria-hidden="true">
-                <Icon size={16} />
-              </span>
-              <span>{label}</span>
-              {badge && <span className="sidebar-badge">{badge}</span>}
-            </button>
-          ))}
-
-          <span className="sidebar-section-label" style={{ marginTop: 8 }}>Insights</span>
-          {SIDEBAR_ITEMS.slice(5).map(({ id, Icon, label, badge }) => (
-            <button
-              key={id}
-              type="button"
-              className={`sidebar-item ${active === id ? 'active' : ''}`}
-              onClick={() => handleSelectNav(id)}
-              aria-current={active === id ? 'page' : undefined}
-            >
-              <span className="sidebar-item-icon" aria-hidden="true">
-                <Icon size={16} />
-              </span>
-              <span>{label}</span>
-              {badge && <span className="sidebar-badge">{badge}</span>}
-            </button>
-          ))}
-        </nav>
-
-        <div className="sidebar-footer">
-          <div className="sidebar-role-container">
-            <div className="sidebar-user-row">
-              <div className="sidebar-avatar" aria-hidden="true">
-                {initials}
-              </div>
-              <div className="sidebar-user-info">
-                <h4>{userName}</h4>
-                <p>
-                  {viewMode === 'ADMIN' && 'System Administrator'}
-                  {viewMode === 'FACULTY' && 'Faculty Instructor'}
-                  {viewMode === 'STUDENT' && 'Candidate Student'}
-                </p>
-              </div>
-              <button
-                type="button"
-                className="btn-logout"
-                onClick={logout}
-                title="Sign out"
-                aria-label="Sign out"
-              >
-                <LogOut size={14} aria-hidden="true" />
-              </button>
-            </div>
-            <div className="role-switcher-bar">
-              <span className={`role-badge ${viewMode.toLowerCase()}`}>
-                <RoleIcon role={viewMode} size={11} /> {viewMode}
-              </span>
-              <button
-                type="button"
-                className="role-toggle-btn"
-                onClick={() => {
-                  setViewMode((prev) => {
-                    if (prev === 'ADMIN') return 'FACULTY';
-                    if (prev === 'FACULTY') return 'STUDENT';
-                    return user?.role?.toUpperCase() === 'ADMIN' ? 'ADMIN' : 'FACULTY';
-                  });
-                }}
-                title="Cycle Persona View"
-              >
-                <ArrowLeftRight size={11} aria-hidden="true" />
-                {viewMode === 'ADMIN'
-                  ? 'Faculty'
-                  : viewMode === 'FACULTY'
-                  ? 'Student'
-                  : user?.role?.toUpperCase() === 'ADMIN'
-                  ? 'Admin'
-                  : 'Faculty'}
-              </button>
-            </div>
-          </div>
-        </div>
-      </aside>
-
-      <div className="main-content">
-        <header className="topbar">
-          <div className="topbar-left">
+    <div className="portal-shell">
+      <header className="top-navbar">
+        <div className="top-navbar-inner">
+          <div className="top-navbar-left">
             <button
               type="button"
-              className="mobile-menu-btn"
-              onClick={() => setMobileNavOpen(true)}
-              aria-label="Open navigation menu"
+              className="mobile-menu-trigger"
+              onClick={() => setMobileNavOpen((prev) => !prev)}
+              aria-label={mobileNavOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileNavOpen}
             >
-              <Menu size={18} aria-hidden="true" />
+              {mobileNavOpen ? <X size={17} aria-hidden="true" /> : <Menu size={17} aria-hidden="true" />}
             </button>
-            <div className="topbar-title">
-              <div className="topbar-title-head">
-                <span className={`topbar-portal-badge ${viewMode.toLowerCase()}`}>
-                  <RoleIcon role={viewMode} size={11} /> {viewMode}
-                </span>
-                <h1>{renderTitle()}</h1>
-              </div>
-              <p>{renderSubtitle()}</p>
-            </div>
+
+            <button
+              type="button"
+              className="brand-link"
+              onClick={() => handleSelectNav('dashboard')}
+            >
+              <BrandMark size={22} />
+              <span className="brand-wordmark">CampusIQ</span>
+            </button>
+
+            <nav className="top-nav-links" aria-label="Primary navigation">
+              {NAV_ITEMS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`top-nav-link ${active === item.id ? 'active' : ''}`}
+                  onClick={() => handleSelectNav(item.id)}
+                  aria-current={active === item.id ? 'page' : undefined}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </nav>
           </div>
 
-          <div className="topbar-actions">
-            <div className="topbar-search-wrap">
-              <span className="topbar-search-icon" aria-hidden="true">
-                <Search size={14} />
-              </span>
+          <div className="top-navbar-right">
+            <div className="nav-search-wrap">
+              <Search size={14} className="nav-search-icon" aria-hidden="true" />
               <input
-                className="topbar-search"
-                placeholder="Search problems, contests…"
+                className="nav-search-input"
+                placeholder="Search problems, rounds…"
                 value={problemSearch}
                 onFocus={() => setSearchFocused(true)}
                 onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
@@ -558,7 +499,7 @@ const Dashboard = () => {
               {problemSearch && (
                 <button
                   type="button"
-                  className="topbar-search-clear"
+                  className="nav-search-clear"
                   onClick={() => setProblemSearch('')}
                   aria-label="Clear search"
                 >
@@ -579,14 +520,14 @@ const Dashboard = () => {
                           onMouseDown={() => navigate(`/contest/${c.id}`)}
                         >
                           <span>{c.name}</span>
-                          <span className={`badge ${c.difficulty.toLowerCase()}`}>{c.difficulty}</span>
+                          <span className={`pill-diff ${c.difficulty.toLowerCase()}`}>{c.difficulty}</span>
                         </button>
                       ))}
                     </>
                   )}
                   {quickSearchProblems.length > 0 && (
                     <>
-                      <div className="search-dropdown-section">Problem Bank</div>
+                      <div className="search-dropdown-section">Problemset</div>
                       {quickSearchProblems.map((p) => (
                         <button
                           key={`sp-${p.id}`}
@@ -595,229 +536,251 @@ const Dashboard = () => {
                           onMouseDown={() => navigate(`/problem/${p.id}`)}
                         >
                           <span>{p.title}</span>
-                          <span className={`badge ${p.difficulty.toLowerCase()}`}>{p.difficulty}</span>
+                          <span className={`pill-diff ${p.difficulty.toLowerCase()}`}>{p.difficulty}</span>
                         </button>
                       ))}
                     </>
                   )}
                   {quickSearchContests.length === 0 && quickSearchProblems.length === 0 && (
-                    <div className="search-empty">No matching problems or contests found.</div>
+                    <div className="search-empty">No matching problems or contests.</div>
                   )}
                 </div>
               )}
             </div>
 
-            {viewMode === 'ADMIN' ? (
-              <>
-                <button type="button" className="btn-create-contest" onClick={() => setIsCreateModalOpen(true)}>
-                  <Plus size={14} aria-hidden="true" /> Global Contest
-                </button>
-                <button type="button" className="topbar-btn" onClick={() => setActive('analytics')}>
-                  <Activity size={14} aria-hidden="true" /> System Health
-                </button>
-              </>
-            ) : viewMode === 'FACULTY' ? (
-              <>
-                <button type="button" className="btn-create-contest" onClick={() => setIsCreateModalOpen(true)}>
-                  <Plus size={14} aria-hidden="true" /> Create Contest
-                </button>
-                <button type="button" className="topbar-btn" onClick={() => navigate('/contest/1')}>
-                  <Code2 size={14} aria-hidden="true" /> Code Sandbox
-                </button>
-              </>
+            <button
+              type="button"
+              className={`nav-icon-btn ${active === 'notifications' ? 'active' : ''}`}
+              onClick={() => handleSelectNav('notifications')}
+              aria-label="Notifications"
+              title="Notifications"
+            >
+              <Bell size={16} aria-hidden="true" />
+              <span className="notif-dot" aria-hidden="true" />
+            </button>
+
+            <button
+              type="button"
+              className="nav-icon-btn"
+              onClick={toggleTheme}
+              aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+              title={theme === 'light' ? 'Dark mode' : 'Light mode'}
+            >
+              {theme === 'light' ? <Moon size={16} aria-hidden="true" /> : <Sun size={16} aria-hidden="true" />}
+            </button>
+
+            {viewMode === 'ADMIN' || viewMode === 'FACULTY' ? (
+              <button
+                type="button"
+                className="btn-primary-action"
+                onClick={() => setIsCreateModalOpen(true)}
+              >
+                <Plus size={14} aria-hidden="true" />
+                <span>New contest</span>
+              </button>
             ) : (
-              <button type="button" className="topbar-btn primary" onClick={() => navigate('/contest/1')}>
-                <Zap size={14} aria-hidden="true" /> Enter Live Contest
+              <button
+                type="button"
+                className="btn-primary-action"
+                onClick={() => navigate(`/contest/${liveContest?.id || 1}`)}
+              >
+                <Play size={13} aria-hidden="true" />
+                <span>Open contest</span>
+              </button>
+            )}
+
+            <div className="user-menu-wrap" ref={userMenuRef}>
+              <button
+                type="button"
+                className="user-menu-trigger"
+                aria-expanded={userMenuOpen}
+                aria-haspopup="menu"
+                onClick={() => setUserMenuOpen((prev) => !prev)}
+              >
+                <span className="user-avatar" aria-hidden="true">{initials}</span>
+                <span className="user-menu-name">{userName.split(' ')[0]}</span>
+                <ChevronDown size={13} aria-hidden="true" />
+              </button>
+
+              {userMenuOpen && (
+                <div className="user-dropdown" role="menu">
+                  <div className="user-dropdown-head">
+                    <strong>{userName}</strong>
+                    <span>{user?.email || 'session@campusiq.com'}</span>
+                    <span className="user-role-pill">{formatRoleLabel(viewMode)} view</span>
+                  </div>
+                  <button type="button" className="user-dropdown-item" role="menuitem" onClick={cycleRoleView}>
+                    <ArrowLeftRight size={14} aria-hidden="true" />
+                    <span>
+                      Switch view ({viewMode === 'ADMIN' ? 'Faculty' : viewMode === 'FACULTY' ? 'Student' : user?.role?.toUpperCase() === 'ADMIN' ? 'Admin' : 'Faculty'})
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="user-dropdown-item"
+                    role="menuitem"
+                    onClick={() => {
+                      setUserMenuOpen(false);
+                      navigate('/contest/1');
+                    }}
+                  >
+                    <Code2 size={14} aria-hidden="true" />
+                    <span>Open coding workspace</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="user-dropdown-item danger"
+                    role="menuitem"
+                    onClick={logout}
+                  >
+                    <LogOut size={14} aria-hidden="true" />
+                    <span>Sign out</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {mobileNavOpen && (
+          <nav className="mobile-drawer" aria-label="Mobile navigation">
+            {NAV_ITEMS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`mobile-drawer-link ${active === item.id ? 'active' : ''}`}
+                onClick={() => handleSelectNav(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
+            <button
+              type="button"
+              className={`mobile-drawer-link ${active === 'notifications' ? 'active' : ''}`}
+              onClick={() => handleSelectNav('notifications')}
+            >
+              Notifications
+            </button>
+          </nav>
+        )}
+      </header>
+
+      <main className="portal-main">
+        <div className="page-header-row">
+          <div>
+            <div className="page-kicker">
+              <span>{formatRoleLabel(viewMode)}</span>
+              <span aria-hidden="true">·</span>
+              <span>Spring Term 2026</span>
+            </div>
+            <h1 className="page-title">{pageMeta.title}</h1>
+            <p className="page-subtitle">{pageMeta.subtitle}</p>
+          </div>
+          <div className="page-header-actions">
+            {(viewMode === 'ADMIN' || viewMode === 'FACULTY') && active !== 'contests' && (
+              <button type="button" className="btn-secondary-action" onClick={() => navigate('/contest/1')}>
+                <Code2 size={14} aria-hidden="true" />
+                <span>Open judge workspace</span>
               </button>
             )}
           </div>
-        </header>
+        </div>
 
-        <main className="page-content">
-          {active === 'dashboard' && (
-            <>
-              {viewMode === 'ADMIN' && (
-                <div className="admin-banner">
-                  <div className="faculty-banner-text">
-                    <div className="banner-icon-box admin" aria-hidden="true">
-                      <ShieldCheck size={17} />
-                    </div>
-                    <div>
-                      <h4>Master Institutional Administration</h4>
-                      <p>Platform oversight · Microservice nodes, Kafka broker health, and RBAC directory</p>
-                    </div>
-                  </div>
-                  <button type="button" className="btn-create-contest" onClick={() => setIsCreateModalOpen(true)}>
-                    <Plus size={14} aria-hidden="true" /> Author Global Contest
-                  </button>
+        {active === 'dashboard' && (
+          <>
+            <section className="metric-strip" aria-label="Key metrics">
+              {metricStrip.map((m) => (
+                <button
+                  key={m.label}
+                  type="button"
+                  className="metric-cell"
+                  onClick={() => setActive(m.target)}
+                >
+                  <span className="metric-label">{m.label}</span>
+                  <span className="metric-value">{m.value}</span>
+                  <span className="metric-note">{m.note}</span>
+                </button>
+              ))}
+            </section>
+
+            {liveContest && (
+              <section className="active-round-bar" aria-label="Live assessment window">
+                <div className="active-round-info">
+                  <span className="live-indicator">
+                    <span className="live-dot" aria-hidden="true" />
+                    LIVE ROUND
+                  </span>
+                  <strong>{liveContest.name}</strong>
+                  <span className="active-round-meta">
+                    {liveContest.subject} · {liveContest.difficulty} · {liveContest.participants} participants
+                  </span>
                 </div>
-              )}
+                <button
+                  type="button"
+                  className="btn-emerald-action"
+                  onClick={() => navigate(`/contest/${liveContest.id}`)}
+                >
+                  <Play size={13} aria-hidden="true" />
+                  <span>{viewMode === 'STUDENT' ? 'Start solving' : 'Inspect workspace'}</span>
+                </button>
+              </section>
+            )}
 
-              {viewMode === 'FACULTY' && (
-                <div className="faculty-banner">
-                  <div className="faculty-banner-text">
-                    <div className="banner-icon-box faculty" aria-hidden="true">
-                      <BookOpen size={17} />
-                    </div>
+            <div className="overview-grid">
+              <div className="overview-primary">
+                <section className="panel">
+                  <div className="panel-header">
                     <div>
-                      <h4>Faculty Control Center</h4>
-                      <p>Author algorithmic contests, configure problem criteria, and inspect cohort verdicts.</p>
+                      <h2>Contests &amp; Rounds</h2>
+                      <p>Active and upcoming coding assessments</p>
                     </div>
-                  </div>
-                  <button type="button" className="btn-create-contest" onClick={() => setIsCreateModalOpen(true)}>
-                    <Plus size={14} aria-hidden="true" /> Create New Contest
-                  </button>
-                </div>
-              )}
-
-              {/* Segmented KPI Strip */}
-              <div className="stats-grid">
-                {kpiCards.map(({ label, value, meta, up, Icon, target }) => (
-                  <button
-                    key={label}
-                    type="button"
-                    className="stat-card"
-                    onClick={() => setActive(target)}
-                  >
-                    <div className="stat-head">
-                      <span className="stat-label">{label}</span>
-                      <span className="stat-icon-muted" aria-hidden="true">
-                        <Icon size={15} />
-                      </span>
-                    </div>
-                    <div className="stat-value">{value}</div>
-                    <div className={`stat-meta ${up ? 'up' : ''}`}>{meta}</div>
-                  </button>
-                ))}
-              </div>
-
-              {viewMode === 'ADMIN' && (
-                <div style={{ marginBottom: 20 }}>
-                  <div className="card" style={{ marginBottom: 20 }}>
-                    <div className="card-header">
-                      <div>
-                        <h3>
-                          <Server size={15} aria-hidden="true" /> Distributed Microservices &amp; Cluster Nodes
-                        </h3>
-                        <p><span className="live-dot" aria-hidden="true" />Monitored via Spring Gateway &amp; Docker Network</p>
-                      </div>
-                    </div>
-                    <div className="card-body">
-                      <div className="services-grid">
-                        {clusterNodes.map((svc) => {
-                          const isOnline = svc.status !== 'OFFLINE';
-                          return (
-                            <div className="service-card" key={svc.name}>
-                              <div>
-                                <div className="service-name">{svc.name}</div>
-                                <div className="service-port">
-                                  {svc.port} · {svc.tech}
-                                  {svc.latencyMs ? ` · ${svc.latencyMs}ms` : ''}
-                                </div>
-                              </div>
-                              <div className={`service-status ${isOnline ? '' : 'offline'}`}>
-                                <span className={`service-dot ${isOnline ? '' : 'offline'}`} aria-hidden="true" />{' '}
-                                {isOnline ? 'ONLINE' : 'OFFLINE'}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="card">
-                    <div className="card-header">
-                      <div>
-                        <h3>
-                          <Users size={15} aria-hidden="true" /> Campus User Directory (RBAC Control)
-                        </h3>
-                        <p>Live institutional accounts across Administration, Faculty, and Student cohorts</p>
-                      </div>
-                    </div>
-                    <div className="table-responsive">
-                      <table className="contest-table">
-                        <thead>
-                          <tr>
-                            <th>#</th>
-                            <th>Full Name</th>
-                            <th>Email Address</th>
-                            <th>Assigned Role</th>
-                            <th>Department / Batch</th>
-                            <th>Status</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {directoryUsers.map((u) => (
-                            <tr key={u.id}>
-                              <td style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>#{u.id}</td>
-                              <td style={{ fontWeight: 600 }}>{u.name}</td>
-                              <td style={{ color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)', fontSize: 12.5 }}>{u.email}</td>
-                              <td>
-                                <select
-                                  className="role-select-inline"
-                                  value={u.role}
-                                  aria-label={`Change role for ${u.name}`}
-                                  onChange={(e) => handleRoleUpdate(u.id, e.target.value)}
-                                >
-                                  <option value="ADMIN">ADMIN</option>
-                                  <option value="FACULTY">FACULTY</option>
-                                  <option value="STUDENT">STUDENT</option>
-                                </select>
-                              </td>
-                              <td style={{ color: 'var(--text-secondary)' }}>{u.batch}</td>
-                              <td><span className="status-tag accepted">ACTIVE</span></td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              <div className="section-grid">
-                <div className="card">
-                  <div className="card-header">
-                    <div>
-                      <h3>
-                        <Trophy size={15} aria-hidden="true" /> Active &amp; Upcoming Contests
-                      </h3>
-                      <p><span className="live-dot" aria-hidden="true" />Live contest environment ready</p>
-                    </div>
-                    <button type="button" className="view-all" onClick={() => setActive('contests')}>
+                    <button type="button" className="panel-link" onClick={() => setActive('contests')}>
                       View all <ChevronRight size={14} aria-hidden="true" />
                     </button>
                   </div>
-                  <div className="table-responsive">
-                    <table className="contest-table">
+                  <div className="table-wrap">
+                    <table className="data-table">
                       <thead>
                         <tr>
-                          <th>Contest</th>
-                          <th>Subject</th>
-                          <th>Difficulty</th>
-                          <th>Participants</th>
-                          <th>Status</th>
-                          <th>Action</th>
+                          <th>Assessment</th>
+                          <th>Track</th>
+                          <th>Level</th>
+                          <th>Enrolled</th>
+                          <th>Window</th>
+                          <th aria-label="Action" />
                         </tr>
                       </thead>
                       <tbody>
-                        {contestsList.slice(0, 4).map((c) => (
+                        {contestsList.slice(0, 5).map((c) => (
                           <tr key={c.id}>
-                            <td style={{ fontWeight: 600 }}>{c.name}</td>
-                            <td><span className="badge subject">{c.subject}</span></td>
-                            <td><span className={`badge ${c.difficulty.toLowerCase()}`}>{c.difficulty}</span></td>
-                            <td style={{ fontFamily: 'var(--font-mono)' }}>{c.participants.toLocaleString()}</td>
-                            <td style={{ color: c.status === 'live' ? '#4ade80' : 'var(--text-secondary)', fontSize: 12.5, fontWeight: 600 }}>
-                              {c.status === 'live' && <span className="live-dot" aria-hidden="true" />}{c.time}
-                            </td>
+                            <td className="cell-strong">{c.name}</td>
+                            <td><span className="pill-neutral">{c.subject}</span></td>
+                            <td><span className={`pill-diff ${c.difficulty.toLowerCase()}`}>{c.difficulty}</span></td>
+                            <td className="cell-mono">{c.participants.toLocaleString()}</td>
                             <td>
                               {c.status === 'live' ? (
-                                <button type="button" className="contest-btn" onClick={() => navigate(`/contest/${c.id}`)}>
-                                  <Play size={11} aria-hidden="true" /> Enter Now
+                                <span className="status-live">
+                                  <span className="live-dot" aria-hidden="true" /> Live
+                                </span>
+                              ) : (
+                                <span className="cell-muted">{c.time}</span>
+                              )}
+                            </td>
+                            <td className="cell-right">
+                              {c.status === 'live' ? (
+                                <button
+                                  type="button"
+                                  className="table-btn-primary"
+                                  onClick={() => navigate(`/contest/${c.id}`)}
+                                >
+                                  Enter
                                 </button>
                               ) : (
-                                <button type="button" className="contest-btn secondary" onClick={() => setActive('contests')}>
+                                <button
+                                  type="button"
+                                  className="table-btn-ghost"
+                                  onClick={() => setActive('contests')}
+                                >
                                   Details
                                 </button>
                               )}
@@ -827,688 +790,657 @@ const Dashboard = () => {
                       </tbody>
                     </table>
                   </div>
-                </div>
+                </section>
 
-                <div className="card">
-                  <div className="card-header">
+                <section className="panel">
+                  <div className="panel-header">
                     <div>
-                      <h3>
-                        <BarChart3 size={15} aria-hidden="true" /> Top Performers
-                      </h3>
-                      <p>Redis Sorted Set Snapshot</p>
+                      <h2>Practice Cadence</h2>
+                      <p>Submission consistency across the last 12 weeks</p>
                     </div>
-                    <button type="button" className="view-all" onClick={() => setActive('leaderboard')}>
+                    <button type="button" className="panel-link" onClick={() => setActive('submissions')}>
+                      Submission log <ChevronRight size={14} aria-hidden="true" />
+                    </button>
+                  </div>
+                  <div className="panel-body">
+                    <ActivityHeatmap submissions={submissionsList} isDark={theme === 'dark'} />
+                  </div>
+                </section>
+
+                {viewMode === 'ADMIN' && (
+                  <section className="panel">
+                    <div className="panel-header">
+                      <div>
+                        <h2>Account Directory</h2>
+                        <p>Role permissions for faculty and enrolled students</p>
+                      </div>
+                    </div>
+                    <div className="table-wrap">
+                      <table className="data-table">
+                        <thead>
+                          <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Role</th>
+                            <th>Cohort</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {directoryUsers.map((u) => (
+                            <tr key={u.id}>
+                              <td className="cell-mono cell-muted">#{u.id}</td>
+                              <td className="cell-strong">{u.name}</td>
+                              <td className="cell-mono cell-muted">{u.email}</td>
+                              <td>
+                                <select
+                                  className="inline-select"
+                                  value={u.role}
+                                  aria-label={`Change role for ${u.name}`}
+                                  onChange={(e) => handleRoleUpdate(u.id, e.target.value)}
+                                >
+                                  <option value="ADMIN">ADMIN</option>
+                                  <option value="FACULTY">FACULTY</option>
+                                  <option value="STUDENT">STUDENT</option>
+                                </select>
+                              </td>
+                              <td className="cell-muted">{u.batch}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </section>
+                )}
+              </div>
+
+              <aside className="overview-secondary">
+                <section className="panel">
+                  <div className="panel-header">
+                    <div>
+                      <h2>Top Standings</h2>
+                      <p>Current round rankings</p>
+                    </div>
+                    <button type="button" className="panel-link" onClick={() => setActive('leaderboard')}>
                       Full board <ChevronRight size={14} aria-hidden="true" />
                     </button>
                   </div>
-                  <div className="card-body" style={{ paddingTop: 8, paddingBottom: 8 }}>
-                    <div className="leaderboard-list">
-                      {leaderboardList.slice(0, 5).map((entry) => (
-                        <div className="lb-item" key={entry.rank}>
-                          <div className={`lb-rank ${rankClass(entry.rank)}`}>
-                            #{entry.rank}
-                          </div>
-                          <div className="lb-avatar" aria-hidden="true">
-                            {entry.name.split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2)}
-                          </div>
-                          <div className="lb-info">
-                            <h4>{entry.name}</h4>
-                            <p>{entry.batch}</p>
-                          </div>
-                          <div className="lb-score">
-                            {entry.score.toLocaleString()}
-                            <span className={`lb-trend ${entry.trend}`} aria-label={entry.trend === 'up' ? 'Rising' : 'Falling'}>
-                              {entry.trend === 'up' ? '▲' : '▼'}
-                            </span>
-                          </div>
+                  <div className="compact-list">
+                    {leaderboardList.slice(0, 5).map((entry) => (
+                      <div className="compact-rank-row" key={entry.rank}>
+                        <span className="compact-rank-num">#{entry.rank}</span>
+                        <div className="compact-rank-user">
+                          <strong>{entry.name}</strong>
+                          <span>{entry.batch}</span>
                         </div>
-                      ))}
+                        <span className="compact-rank-score">{entry.score.toLocaleString()}</span>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+
+                <section className="panel">
+                  <div className="panel-header">
+                    <div>
+                      <h2>Topic Mastery</h2>
+                      <p>Solved benchmark coverage</p>
                     </div>
+                    <button type="button" className="panel-link" onClick={() => setActive('skills')}>
+                      Radar <ChevronRight size={14} aria-hidden="true" />
+                    </button>
                   </div>
-                </div>
-              </div>
+                  <div className="panel-body mastery-list">
+                    {liveSkills.map((skill) => (
+                      <button
+                        key={skill.id}
+                        type="button"
+                        className="mastery-row"
+                        onClick={() => setActive('skills')}
+                      >
+                        <div className="mastery-row-head">
+                          <span>{skill.shortLabel}</span>
+                          <span className="cell-mono">{skill.solved}/{skill.total} · {skill.pct}%</span>
+                        </div>
+                        <div className="mastery-bar-track">
+                          <div className="mastery-bar-fill" style={{ width: `${skill.pct}%` }} />
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </section>
 
-              <div className="card" style={{ marginBottom: 20 }}>
-                <div className="card-header">
-                  <div>
-                    <h3>
-                      <Target size={15} aria-hidden="true" /> Skill Benchmarking
-                    </h3>
-                    <p>Competency progress across core computer science tracks</p>
+                <section className="panel">
+                  <div className="panel-header">
+                    <div>
+                      <h2>Recent Activity</h2>
+                      <p>Latest contest &amp; evaluation updates</p>
+                    </div>
+                    <button type="button" className="panel-link" onClick={() => setActive('notifications')}>
+                      Inbox <ChevronRight size={14} aria-hidden="true" />
+                    </button>
                   </div>
-                  <button type="button" className="view-all" onClick={() => setActive('skills')}>
-                    Radar View <ChevronRight size={14} aria-hidden="true" />
-                  </button>
-                </div>
-                <div className="card-body">
-                  <div className="skills-grid">
-                    {SKILLS.map((skill) => {
-                      const SkillIcon = skill.Icon;
-                      return (
-                        <button
-                          type="button"
-                          className="skill-card"
-                          key={skill.id}
-                          onClick={() => setActive('skills')}
-                        >
-                          <div className="skill-header">
-                            <div className="skill-header-left">
-                              <span className="skill-icon" aria-hidden="true">
-                                <SkillIcon size={15} />
-                              </span>
-                              <div className="skill-name">{skill.label}</div>
-                            </div>
-                            <div className="skill-count">{skill.solved}/{skill.total}</div>
-                          </div>
-                          <div className="skill-progress-bar">
-                            <div className="skill-progress-fill" style={{ width: `${skill.pct}%`, backgroundColor: skill.color }} />
-                          </div>
-                          <div className="skill-stats">
-                            <span>{skill.pct}%</span>
-                            <span>{skill.level}</span>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              <div className="card">
-                <div className="card-header">
-                  <div>
-                    <h3>
-                      <Bell size={15} aria-hidden="true" /> Recent Activity
-                    </h3>
-                    <p>Latest platform and cohort events</p>
-                  </div>
-                  <button type="button" className="view-all" onClick={() => setActive('notifications')}>
-                    All notifications <ChevronRight size={14} aria-hidden="true" />
-                  </button>
-                </div>
-                <div className="card-body" style={{ paddingTop: 6, paddingBottom: 6 }}>
-                  <div className="activity-list">
-                    {DEFAULT_ACTIVITY.map((a, i) => (
-                      <div className="activity-item" key={i}>
-                        <div className={`activity-dot ${a.type}`} aria-hidden="true" />
+                  <div className="panel-body timeline-list">
+                    {liveActivity.slice(0, 4).map((a, idx) => (
+                      <div className="timeline-row" key={idx}>
+                        <span className={`timeline-dot ${a.type}`} aria-hidden="true" />
                         <div>
-                          <div className="activity-text">{a.text}</div>
-                          <div className="activity-time">{a.time}</div>
+                          <div className="timeline-text">{a.text}</div>
+                          <div className="timeline-time">{a.time}</div>
                         </div>
                       </div>
                     ))}
                   </div>
-                </div>
-              </div>
-            </>
-          )}
+                </section>
+              </aside>
+            </div>
+          </>
+        )}
 
-          {active === 'contests' && (
-            <div className="card">
-              <div className="card-header">
-                <div>
-                  <h3>
-                    <Trophy size={15} aria-hidden="true" /> All Campus Contests
-                  </h3>
-                  <p>
-                    {viewMode === 'FACULTY' || viewMode === 'ADMIN'
-                      ? 'Author, schedule, and configure algorithmic problems for students'
-                      : 'Register, participate, and inspect standings'}
-                  </p>
-                </div>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  {(viewMode === 'FACULTY' || viewMode === 'ADMIN') && (
-                    <button type="button" className="btn-create-contest" onClick={() => setIsCreateModalOpen(true)}>
-                      <Plus size={14} aria-hidden="true" /> Create New Contest
-                    </button>
-                  )}
-                  <button type="button" className="btn-action-primary" onClick={() => navigate('/contest/1')}>
-                    <Zap size={14} aria-hidden="true" /> Jump to Live Contest
+        {active === 'contests' && (
+          <section className="panel">
+            <div className="panel-header">
+              <div>
+                <h2>All Assessments</h2>
+                <p>Filter by round status or launch the interactive coding workspace</p>
+              </div>
+              <div className="panel-actions-row">
+                {(viewMode === 'FACULTY' || viewMode === 'ADMIN') && (
+                  <button type="button" className="btn-secondary-action" onClick={() => setIsCreateModalOpen(true)}>
+                    <Plus size={14} aria-hidden="true" /> Create contest
                   </button>
-                </div>
-              </div>
-
-              <div className="filter-pills">
-                {['all', 'live', 'upcoming', 'ended'].map((status) => (
-                  <button
-                    key={status}
-                    type="button"
-                    className={`filter-btn ${contestFilter === status ? 'active' : ''}`}
-                    onClick={() => setContestFilter(status)}
-                  >
-                    {status.toUpperCase()}
-                  </button>
-                ))}
-              </div>
-
-              <div className="table-responsive">
-                <table className="contest-table">
-                  <thead>
-                    <tr>
-                      <th>Contest Name</th>
-                      <th>Subject</th>
-                      <th>Difficulty</th>
-                      <th>Participants</th>
-                      <th>Schedule / Status</th>
-                      <th>Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredContests.map((c) => (
-                      <tr key={c.id}>
-                        <td style={{ fontWeight: 600 }}>{c.name}</td>
-                        <td><span className="badge subject">{c.subject}</span></td>
-                        <td><span className={`badge ${c.difficulty.toLowerCase()}`}>{c.difficulty}</span></td>
-                        <td style={{ fontFamily: 'var(--font-mono)' }}>{c.participants.toLocaleString()} students</td>
-                        <td>
-                          {c.status === 'live' ? (
-                            <span style={{ color: '#4ade80', fontWeight: 600 }}>
-                              <span className="live-dot" aria-hidden="true" /> Live Now
-                            </span>
-                          ) : (
-                            <span style={{ color: 'var(--text-secondary)' }}>{c.time}</span>
-                          )}
-                        </td>
-                        <td>
-                          {c.status === 'live' ? (
-                            <button type="button" className="contest-btn" onClick={() => navigate(`/contest/${c.id}`)}>
-                              <Play size={11} aria-hidden="true" /> {viewMode === 'STUDENT' ? 'Enter Workspace' : 'Inspect Workspace'}
-                            </button>
-                          ) : c.status === 'upcoming' ? (
-                            <button type="button" className="contest-btn secondary" onClick={() => navigate(`/contest/${c.id}`)}>
-                              {viewMode === 'STUDENT' ? 'Preview Problem' : 'Manage & Edit'}
-                            </button>
-                          ) : (
-                            <button type="button" className="contest-btn secondary" onClick={() => setActive('leaderboard')}>
-                              View Results
-                            </button>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                )}
+                <button type="button" className="btn-emerald-action" onClick={() => navigate('/contest/1')}>
+                  <Play size={13} aria-hidden="true" /> Enter live round
+                </button>
               </div>
             </div>
-          )}
 
-          {active === 'problems' && (
-            <div className="card">
-              <div className="card-header">
-                <div>
-                  <h3>
-                    <Code2 size={15} aria-hidden="true" /> Problem Bank &amp; Practice
-                  </h3>
-                  <p>Curated challenges wired directly to the Monaco multi-language IDE</p>
-                </div>
+            <div className="filter-bar">
+              {['all', 'live', 'upcoming', 'ended'].map((status) => (
+                <button
+                  key={status}
+                  type="button"
+                  className={`filter-chip ${contestFilter === status ? 'active' : ''}`}
+                  onClick={() => setContestFilter(status)}
+                >
+                  {status === 'all' ? 'All rounds' : status.charAt(0).toUpperCase() + status.slice(1)}
+                </button>
+              ))}
+            </div>
+
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Contest</th>
+                    <th>Track</th>
+                    <th>Difficulty</th>
+                    <th>Participants</th>
+                    <th>Schedule</th>
+                    <th aria-label="Action" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredContests.map((c) => (
+                    <tr key={c.id}>
+                      <td className="cell-strong">{c.name}</td>
+                      <td><span className="pill-neutral">{c.subject}</span></td>
+                      <td><span className={`pill-diff ${c.difficulty.toLowerCase()}`}>{c.difficulty}</span></td>
+                      <td className="cell-mono">{c.participants.toLocaleString()}</td>
+                      <td>
+                        {c.status === 'live' ? (
+                          <span className="status-live">
+                            <span className="live-dot" aria-hidden="true" /> Live now
+                          </span>
+                        ) : (
+                          <span className="cell-muted">{c.time}</span>
+                        )}
+                      </td>
+                      <td className="cell-right">
+                        {c.status === 'live' ? (
+                          <button type="button" className="table-btn-primary" onClick={() => navigate(`/contest/${c.id}`)}>
+                            {viewMode === 'STUDENT' ? 'Enter' : 'Inspect'}
+                          </button>
+                        ) : c.status === 'upcoming' ? (
+                          <button type="button" className="table-btn-ghost" onClick={() => navigate(`/contest/${c.id}`)}>
+                            {viewMode === 'STUDENT' ? 'Preview' : 'Manage'}
+                          </button>
+                        ) : (
+                          <button type="button" className="table-btn-ghost" onClick={() => setActive('leaderboard')}>
+                            Results
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        {active === 'problems' && (
+          <section className="panel">
+            <div className="panel-header">
+              <div>
+                <h2>Problemset</h2>
+                <p>Practice problems executable in Java 21, Python 3.12, C++ 20, and Node.js</p>
+              </div>
+              <div className="panel-actions-row">
                 <select
-                  className="filter-btn"
+                  className="inline-select"
                   value={problemDiff}
                   onChange={(e) => setProblemDiff(e.target.value)}
                   aria-label="Filter problems by difficulty"
                 >
-                  <option value="all">All Difficulties</option>
+                  <option value="all">All difficulties</option>
                   <option value="easy">Easy</option>
                   <option value="medium">Medium</option>
                   <option value="hard">Hard</option>
                 </select>
               </div>
+            </div>
 
-              <div className="table-responsive">
-                <table className="contest-table">
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Title</th>
+                    <th>Topic</th>
+                    <th>Difficulty</th>
+                    <th>Points</th>
+                    <th>Acceptance</th>
+                    <th aria-label="Action" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredProblems.map((prob) => (
+                    <tr key={prob.id}>
+                      <td className="cell-mono cell-muted">{prob.id}</td>
+                      <td className="cell-strong">{prob.title}</td>
+                      <td><span className="pill-neutral">{prob.category}</span></td>
+                      <td><span className={`pill-diff ${prob.difficulty.toLowerCase()}`}>{prob.difficulty}</span></td>
+                      <td className="cell-mono">{prob.points}</td>
+                      <td className="cell-mono cell-muted">{prob.acceptance}</td>
+                      <td className="cell-right">
+                        <button type="button" className="table-btn-primary" onClick={() => navigate(`/problem/${prob.id}`)}>
+                          Solve
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        {active === 'leaderboard' && (
+          <div className="standings-stack">
+            <section className="metric-strip" aria-label="Top three standings">
+              {[0, 1, 2].map((idx) => {
+                const p = leaderboardList[idx];
+                if (!p) return null;
+                return (
+                  <div className="metric-cell" key={p.rank}>
+                    <span className="metric-label">Rank #{p.rank} · {p.batch}</span>
+                    <span className="metric-value" style={{ fontSize: 20 }}>{p.name}</span>
+                    <span className="metric-note">{p.score.toLocaleString()} pts</span>
+                  </div>
+                );
+              })}
+            </section>
+
+            <section className="panel">
+              <div className="panel-header">
+                <div>
+                  <h2>Cohort Standings</h2>
+                  <p>Real-time contest ranking</p>
+                </div>
+                <button type="button" className="btn-emerald-action" onClick={() => navigate('/contest/1')}>
+                  <Play size={13} aria-hidden="true" /> Compete now
+                </button>
+              </div>
+              <div className="table-wrap">
+                <table className="data-table">
                   <thead>
                     <tr>
-                      <th>#</th>
-                      <th>Title</th>
-                      <th>Category</th>
-                      <th>Difficulty</th>
-                      <th>Points</th>
-                      <th>Acceptance</th>
-                      <th>Action</th>
+                      <th>Rank</th>
+                      <th>Participant</th>
+                      <th>Cohort</th>
+                      <th>Score</th>
+                      <th>Trend</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredProblems.map((prob) => (
-                      <tr key={prob.id}>
-                        <td style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>{prob.id}</td>
-                        <td style={{ fontWeight: 600 }}>{prob.title}</td>
-                        <td><span className="badge lang">{prob.category}</span></td>
-                        <td><span className={`badge ${prob.difficulty.toLowerCase()}`}>{prob.difficulty}</span></td>
-                        <td style={{ color: 'var(--text-primary)', fontWeight: 600, fontFamily: 'var(--font-mono)' }}>{prob.points} pts</td>
-                        <td style={{ color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>{prob.acceptance}</td>
+                    {leaderboardList.map((entry) => (
+                      <tr key={entry.rank} className={entry.name === userName ? 'row-highlight' : ''}>
+                        <td className="cell-mono cell-strong">#{entry.rank}</td>
                         <td>
-                          <button type="button" className="contest-btn" onClick={() => navigate(`/problem/${prob.id}`)}>
-                            <Play size={11} aria-hidden="true" /> Solve
-                          </button>
+                          <div className="user-cell">
+                            <span className="user-avatar small" aria-hidden="true">
+                              {entry.name.split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2)}
+                            </span>
+                            <span className="cell-strong">{entry.name}</span>
+                            {entry.name === userName && <span className="pill-accepted">YOU</span>}
+                          </div>
+                        </td>
+                        <td className="cell-muted">{entry.batch}</td>
+                        <td className="cell-mono status-ac">{entry.score.toLocaleString()} pts</td>
+                        <td>
+                          <span className={entry.trend === 'up' ? 'status-ac' : 'status-wa'}>
+                            {entry.trend === 'up' ? '▲ Up' : '▼ Down'}
+                          </span>
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-            </div>
-          )}
+            </section>
+          </div>
+        )}
 
-          {active === 'leaderboard' && (
-            <div>
-              <div className="podium-grid">
-                <div className="podium-card second">
-                  <div className="podium-badge">RANK #2</div>
-                  <div className="podium-name">{leaderboardList[1]?.name || 'Priya Sharma'}</div>
-                  <div className="podium-batch">{leaderboardList[1]?.batch || 'CSE-B 2025'}</div>
-                  <div className="podium-score">{(leaderboardList[1]?.score || 2480).toLocaleString()} pts</div>
-                </div>
-                <div className="podium-card first">
-                  <div className="podium-badge">
-                    <Trophy size={13} aria-hidden="true" /> RANK #1
-                  </div>
-                  <div className="podium-name">{leaderboardList[0]?.name || 'Fullstack Tester'}</div>
-                  <div className="podium-batch">{leaderboardList[0]?.batch || 'Faculty'}</div>
-                  <div className="podium-score">{(leaderboardList[0]?.score || 2847).toLocaleString()} pts</div>
-                </div>
-                <div className="podium-card third">
-                  <div className="podium-badge">RANK #3</div>
-                  <div className="podium-name">{leaderboardList[2]?.name || 'Arpit Verma'}</div>
-                  <div className="podium-batch">{leaderboardList[2]?.batch || 'CSE-A 2025'}</div>
-                  <div className="podium-score">{(leaderboardList[2]?.score || 2310).toLocaleString()} pts</div>
-                </div>
-              </div>
-
-              <div className="card">
-                <div className="card-header">
+        {active === 'skills' && (
+          <div className="standings-stack">
+            <div className="skills-split">
+              <section className="panel radar-card">
+                <div className="panel-header">
                   <div>
-                    <h3>
-                      <BarChart3 size={15} aria-hidden="true" /> Full Campus Standings
-                    </h3>
-                    <p><span className="live-dot" aria-hidden="true" />Synchronized via Redis ZSet &amp; WebSocket broker</p>
+                    <h2>Competency Profile</h2>
+                    <p>6-track proficiency balance</p>
                   </div>
-                  <button type="button" className="btn-action-primary" onClick={() => navigate('/contest/1')}>
-                    <Zap size={14} aria-hidden="true" /> Join Contest to Compete
-                  </button>
                 </div>
-                <div className="table-responsive">
-                  <table className="contest-table">
-                    <thead>
-                      <tr>
-                        <th>Rank</th>
-                        <th>Participant</th>
-                        <th>Batch</th>
-                        <th>Points</th>
-                        <th>Trend</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {leaderboardList.map((entry) => (
-                        <tr key={entry.rank} style={entry.name === userName ? { backgroundColor: 'var(--accent-primary-muted)' } : {}}>
-                          <td style={{ fontWeight: 700, fontFamily: 'var(--font-mono)' }}>#{entry.rank}</td>
-                          <td>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                              <div className="lb-avatar" aria-hidden="true">
-                                {entry.name.split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2)}
-                              </div>
-                              <span style={{ fontWeight: 600 }}>{entry.name}</span>
-                              {entry.name === userName && <span className="status-tag accepted">YOU</span>}
-                            </div>
-                          </td>
-                          <td style={{ color: 'var(--text-secondary)' }}>{entry.batch}</td>
-                          <td style={{ fontWeight: 700, fontFamily: 'var(--font-mono)', color: '#4ade80' }}>
-                            {entry.score.toLocaleString()}
-                          </td>
-                          <td>
-                            <span style={{ color: entry.trend === 'up' ? '#4ade80' : '#f87171', fontWeight: 600, fontSize: 12 }}>
-                              {entry.trend === 'up' ? '▲ Rising' : '▼ Falling'}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div className="radar-body">
+                  <SkillRadar skills={liveSkills} />
                 </div>
-              </div>
-            </div>
-          )}
+              </section>
 
-          {active === 'skills' && (
-            <div>
-              <div className="skills-radar-layout">
-                <div className="card radar-panel">
-                  <div style={{ width: '100%', marginBottom: 10 }}>
-                    <h3 style={{ fontSize: 14, fontWeight: 600 }}>Competency Radar</h3>
-                    <p style={{ fontSize: 12, color: 'var(--text-secondary)' }}>6-axis mastery distribution</p>
+              <section className="panel">
+                <div className="panel-header">
+                  <div>
+                    <h2>Track Breakdown</h2>
+                    <p>Solved questions by subject module</p>
                   </div>
-                  <SkillRadar skills={SKILLS} />
                 </div>
-
-                <div className="skills-grid">
-                  {SKILLS.map((skill) => {
+                <div className="panel-body track-cards-grid">
+                  {liveSkills.map((skill) => {
                     const SkillIcon = skill.Icon;
                     return (
-                      <div className="skill-card" key={skill.id}>
-                        <div className="skill-header">
-                          <div className="skill-header-left">
-                            <span className="skill-icon" aria-hidden="true">
-                              <SkillIcon size={15} />
-                            </span>
-                            <div className="skill-name">{skill.label}</div>
-                          </div>
-                          <div className="skill-count">{skill.solved}/{skill.total}</div>
+                      <div className="track-tile" key={skill.id}>
+                        <div className="track-tile-head">
+                          <span className="track-tile-title">
+                            <SkillIcon size={14} aria-hidden="true" /> {skill.shortLabel}
+                          </span>
+                          <span className="cell-mono cell-muted">{skill.solved}/{skill.total}</span>
                         </div>
-                        <div className="skill-progress-bar">
-                          <div className="skill-progress-fill" style={{ width: `${skill.pct}%`, backgroundColor: skill.color }} />
+                        <div className="mastery-bar-track">
+                          <div className="mastery-bar-fill" style={{ width: `${skill.pct}%` }} />
                         </div>
-                        <div className="skill-stats">
+                        <div className="track-tile-foot">
                           <span>{skill.level}</span>
-                          <span>{skill.pct}% Mastery</span>
+                          <span className="cell-mono">{skill.pct}%</span>
                         </div>
                       </div>
                     );
                   })}
                 </div>
-              </div>
-
-              <div className="card">
-                <div className="card-header">
-                  <div>
-                    <h3>
-                      <Target size={15} aria-hidden="true" /> Benchmark Recommendations
-                    </h3>
-                    <p>Targeted drills based on your recent contest accuracy</p>
-                  </div>
-                </div>
-                <div className="card-body">
-                  <div className="recommendations-grid">
-                    <div className="recommendation-card">
-                      <div>
-                        <h4>Algorithms &amp; Arrays</h4>
-                        <p>Sharpen hash-map lookups and sliding-window patterns for placement rounds.</p>
-                      </div>
-                      <button type="button" className="contest-btn" onClick={() => navigate('/problem/1')}>
-                        <Play size={11} aria-hidden="true" /> Practice Two Sum
-                      </button>
-                    </div>
-                    <div className="recommendation-card">
-                      <div>
-                        <h4>DBMS Normalization</h4>
-                        <p>Solve BCNF and functional dependency decomposition problems.</p>
-                      </div>
-                      <button type="button" className="contest-btn secondary" onClick={() => navigate('/problem/4')}>
-                        <Play size={11} aria-hidden="true" /> Practice DBMS
-                      </button>
-                    </div>
-                    <div className="recommendation-card">
-                      <div>
-                        <h4>IP Routing &amp; Subnets</h4>
-                        <p>Master CIDR longest-prefix matching and network subnet calculations.</p>
-                      </div>
-                      <button type="button" className="contest-btn secondary" onClick={() => navigate('/problem/5')}>
-                        <Play size={11} aria-hidden="true" /> Practice Networks
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              </section>
             </div>
-          )}
 
-          {active === 'analytics' && (
-            <div>
-              <div className="stats-grid" style={{ marginBottom: 20 }}>
-                <div className="stat-card">
-                  <div className="stat-head">
-                    <span className="stat-label">Total Contests</span>
-                    <span className="stat-icon-muted" aria-hidden="true"><Trophy size={15} /></span>
-                  </div>
-                  <div className="stat-value">{analyticsData?.totalContests || contestsList.length}</div>
-                  <div className="stat-meta up">Live in PostgreSQL</div>
-                </div>
-                <div className="stat-card">
-                  <div className="stat-head">
-                    <span className="stat-label">Active Contestants</span>
-                    <span className="stat-icon-muted" aria-hidden="true"><Users size={15} /></span>
-                  </div>
-                  <div className="stat-value">{analyticsData?.totalStudents || 342}</div>
-                  <div className="stat-meta up">Cohort enrolled</div>
-                </div>
-                <div className="stat-card">
-                  <div className="stat-head">
-                    <span className="stat-label">Platform Average</span>
-                    <span className="stat-icon-muted" aria-hidden="true"><TrendingUp size={15} /></span>
-                  </div>
-                  <div className="stat-value">{analyticsData?.averagePlatformScore ? Math.round(analyticsData.averagePlatformScore) : 74} pts</div>
-                  <div className="stat-meta up">Aggregated via Kafka</div>
-                </div>
-                <div className="stat-card">
-                  <div className="stat-head">
-                    <span className="stat-label">Top Cohort Rank</span>
-                    <span className="stat-icon-muted" aria-hidden="true"><Award size={15} /></span>
-                  </div>
-                  <div className="stat-value">#1</div>
-                  <div className="stat-meta">Verified benchmark</div>
-                </div>
-              </div>
-
-              <div className="analytics-grid">
-                <div className="card">
-                  <div className="card-header">
-                    <div>
-                      <h3>
-                        <BarChart3 size={15} aria-hidden="true" /> Domain Completion Breakdown
-                      </h3>
-                      <p>Average mastery across active CS modules</p>
-                    </div>
-                  </div>
-                  <div className="card-body">
-                    {SKILLS.map((s) => (
-                      <div className="metric-bar-row" key={s.id}>
-                        <div className="metric-bar-head">
-                          <strong>{s.label}</strong>
-                          <span>{s.pct}%</span>
-                        </div>
-                        <div className="metric-bar-track">
-                          <div className="metric-bar-fill" style={{ width: `${s.pct}%`, backgroundColor: s.color }} />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="card">
-                  <div className="card-header">
-                    <div>
-                      <h3>
-                        <Terminal size={15} aria-hidden="true" /> Live Analytics Service Payload
-                      </h3>
-                      <p>Direct stream output from /api/analytics/dashboard (:8086)</p>
-                    </div>
-                  </div>
-                  <div className="card-body">
-                    <pre
-                      style={{
-                        backgroundColor: 'var(--bg-input)',
-                        border: '1px solid var(--border)',
-                        padding: 14,
-                        borderRadius: 'var(--radius-sm)',
-                        fontSize: 12,
-                        fontFamily: 'var(--font-mono)',
-                        color: 'var(--text-secondary)',
-                        overflowX: 'auto',
-                        lineHeight: 1.6,
-                      }}
-                    >
-                      {analyticsData
-                        ? JSON.stringify(analyticsData, null, 2)
-                        : 'Waiting for analytics stream from :8086 (start Docker stack to view live JSON)...'}
-                    </pre>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {active === 'submissions' && (
-            <div className="card">
-              <div className="card-header">
+            <section className="panel">
+              <div className="panel-header">
                 <div>
-                  <h3>
-                    <FileCode2 size={15} aria-hidden="true" />{' '}
-                    {viewMode === 'FACULTY' || viewMode === 'ADMIN'
-                      ? 'All Student Submissions (Class Cohort)'
-                      : 'My Submissions History'}
-                  </h3>
-                  <p>
-                    {viewMode === 'FACULTY' || viewMode === 'ADMIN'
-                      ? 'Cohort audit feed · Solutions evaluated across Submission & Evaluation services'
-                      : 'Evaluated solutions recorded in PostgreSQL'}
-                  </p>
+                  <h2>Suggested Practice</h2>
+                  <p>Targeted problems based on recent accuracy</p>
                 </div>
-                <button type="button" className="btn-action-primary" onClick={() => navigate('/contest/1')}>
-                  <Plus size={14} aria-hidden="true" /> Submit New Code
-                </button>
               </div>
-              <div className="table-responsive">
-                <table className="contest-table">
-                  <thead>
-                    <tr>
-                      <th>ID</th>
-                      {(viewMode === 'FACULTY' || viewMode === 'ADMIN') && <th>Student Candidate</th>}
-                      <th>Problem</th>
-                      <th>Language</th>
-                      <th>Status / Verdict</th>
-                      <th>Score</th>
-                      <th>Submitted At</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {viewMode === 'FACULTY' || viewMode === 'ADMIN' ? (
-                      cohortSubmissions.map((sub) => (
-                        <tr key={sub.id}>
-                          <td style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>#{sub.id}</td>
-                          <td style={{ fontWeight: 600 }}>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                              <div className="lb-avatar" style={{ width: 26, height: 26, fontSize: 10 }} aria-hidden="true">
-                                {sub.studentName.split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2)}
-                              </div>
-                              {sub.studentName}
-                            </div>
-                          </td>
-                          <td style={{ fontWeight: 600 }}>{sub.problem}</td>
-                          <td><span className="badge lang">{sub.language}</span></td>
-                          <td>
-                            <span
-                              className={`status-tag ${
-                                sub.status === 'EVALUATED'
-                                  ? 'evaluated'
-                                  : sub.status === 'WRONG_ANSWER'
-                                  ? 'failed'
-                                  : 'pending'
-                              }`}
-                            >
-                              {sub.status === 'EVALUATED' && <CheckCircle2 size={11} aria-hidden="true" />}
-                              {sub.status === 'WRONG_ANSWER' && <XCircle size={11} aria-hidden="true" />}
-                              {sub.status !== 'EVALUATED' && sub.status !== 'WRONG_ANSWER' && <Clock size={11} aria-hidden="true" />}
-                              {sub.status === 'EVALUATED'
-                                ? 'ACCEPTED'
-                                : sub.status === 'WRONG_ANSWER'
-                                ? 'WRONG ANSWER'
-                                : sub.status}
-                            </span>
-                          </td>
-                          <td style={{ fontWeight: 700, fontFamily: 'var(--font-mono)', color: sub.score >= 80 ? '#4ade80' : '#facc15' }}>
-                            {sub.score} pts
-                          </td>
-                          <td style={{ color: 'var(--text-secondary)', fontSize: 12, fontFamily: 'var(--font-mono)' }}>
-                            {new Date(sub.submittedAt).toLocaleDateString()} {new Date(sub.submittedAt).toLocaleTimeString()}
-                          </td>
-                        </tr>
-                      ))
-                    ) : submissionsList.length > 0 ? (
-                      submissionsList.map((sub) => (
-                        <tr key={sub.id}>
-                          <td style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>#{sub.id}</td>
-                          <td style={{ fontWeight: 600 }}>Problem #{sub.problemId}</td>
-                          <td><span className="badge lang">{sub.language}</span></td>
-                          <td>
-                            <span className={`status-tag ${sub.status === 'EVALUATED' ? 'evaluated' : 'pending'}`}>
-                              {sub.status === 'EVALUATED' ? 'ACCEPTED' : sub.status}
-                            </span>
-                          </td>
-                          <td style={{ fontWeight: 700, fontFamily: 'var(--font-mono)', color: '#4ade80' }}>
-                            {sub.score || 100} pts
-                          </td>
-                          <td style={{ color: 'var(--text-secondary)', fontSize: 12, fontFamily: 'var(--font-mono)' }}>
-                            {new Date(sub.submittedAt).toLocaleDateString()} {new Date(sub.submittedAt).toLocaleTimeString()}
-                          </td>
-                        </tr>
-                      ))
-                    ) : (
+              <div className="panel-body drill-grid">
+                <div className="drill-item">
+                  <div>
+                    <h3>Algorithms &amp; Arrays</h3>
+                    <p>Hash-map lookups and O(N) single-pass index pairing.</p>
+                  </div>
+                  <button type="button" className="table-btn-primary" onClick={() => navigate('/problem/1')}>
+                    Solve Two Sum
+                  </button>
+                </div>
+                <div className="drill-item">
+                  <div>
+                    <h3>DBMS Normalization</h3>
+                    <p>Functional dependencies and Boyce-Codd normal form decomposition.</p>
+                  </div>
+                  <button type="button" className="table-btn-ghost" onClick={() => navigate('/problem/4')}>
+                    Open DBMS
+                  </button>
+                </div>
+                <div className="drill-item">
+                  <div>
+                    <h3>IP Routing &amp; Subnets</h3>
+                    <p>CIDR longest-prefix matching and host range math.</p>
+                  </div>
+                  <button type="button" className="table-btn-ghost" onClick={() => navigate('/problem/5')}>
+                    Open Networks
+                  </button>
+                </div>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {active === 'analytics' && (
+          <div className="standings-stack">
+            <section className="metric-strip" aria-label="Platform telemetry">
+              <div className="metric-cell">
+                <span className="metric-label">Total Contests</span>
+                <span className="metric-value">{analyticsData?.totalContests || contestsList.length}</span>
+                <span className="metric-note">Database records</span>
+              </div>
+              <div className="metric-cell">
+                <span className="metric-label">Enrolled Candidates</span>
+                <span className="metric-value">{analyticsData?.totalStudents || 342}</span>
+                <span className="metric-note">Current term</span>
+              </div>
+              <div className="metric-cell">
+                <span className="metric-label">Average Score</span>
+                <span className="metric-value">{analyticsData?.averagePlatformScore ? Math.round(analyticsData.averagePlatformScore) : 74} pts</span>
+                <span className="metric-note">Across rounds</span>
+              </div>
+              <div className="metric-cell">
+                <span className="metric-label">Healthy Services</span>
+                <span className="metric-value">{onlineServiceCount}/8</span>
+                <span className="metric-note">Gateway probes</span>
+              </div>
+            </section>
+
+            <div className="overview-grid">
+              <section className="panel">
+                <div className="panel-header">
+                  <div>
+                    <h2>Service Health</h2>
+                    <p>Live status across gateway, judge, and storage nodes</p>
+                  </div>
+                </div>
+                <div className="table-wrap">
+                  <table className="data-table">
+                    <thead>
                       <tr>
-                        <td colSpan={6} style={{ textAlign: 'center', padding: 28, color: 'var(--text-secondary)' }}>
-                          No submissions recorded yet. Click &quot;Submit New Code&quot; to test in the live workspace.
+                        <th>Component</th>
+                        <th>Role</th>
+                        <th>Port</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {clusterNodes.map((svc) => {
+                        const isOnline = svc.status !== 'OFFLINE';
+                        return (
+                          <tr key={svc.name}>
+                            <td className="cell-strong">{svc.name}</td>
+                            <td className="cell-muted">{svc.tech}</td>
+                            <td className="cell-mono cell-muted">{svc.port}{svc.latencyMs ? ` · ${svc.latencyMs}ms` : ''}</td>
+                            <td>
+                              <span className={isOnline ? 'status-live' : 'status-wa'}>
+                                <span className={`live-dot ${isOnline ? '' : 'offline'}`} aria-hidden="true" />
+                                {isOnline ? 'Online' : 'Offline'}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+
+              <section className="panel">
+                <div className="panel-header">
+                  <div>
+                    <h2>Analytics Feed</h2>
+                    <p>Raw JSON from /api/analytics/dashboard</p>
+                  </div>
+                </div>
+                <div className="panel-body">
+                  <pre className="telemetry-pre">
+                    {analyticsData
+                      ? JSON.stringify(analyticsData, null, 2)
+                      : 'Analytics aggregator ready. Submit code in a contest to populate live cohort counters.'}
+                  </pre>
+                </div>
+              </section>
+            </div>
+          </div>
+        )}
+
+        {active === 'submissions' && (
+          <section className="panel">
+            <div className="panel-header">
+              <div>
+                <h2>{viewMode === 'STUDENT' ? 'My Submissions' : 'Cohort Submission Audit'}</h2>
+                <p>Recorded runs with judge verdict, runtime score, and timestamp</p>
+              </div>
+              <button type="button" className="btn-emerald-action" onClick={() => navigate('/contest/1')}>
+                <Plus size={14} aria-hidden="true" /> New submission
+              </button>
+            </div>
+            <div className="table-wrap">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    {(viewMode === 'FACULTY' || viewMode === 'ADMIN') && <th>Candidate</th>}
+                    <th>Problem</th>
+                    <th>Language</th>
+                    <th>Verdict</th>
+                    <th>Score</th>
+                    <th>Submitted</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {viewMode === 'FACULTY' || viewMode === 'ADMIN' ? (
+                    cohortSubmissions.map((sub) => (
+                      <tr key={sub.id}>
+                        <td className="cell-mono cell-muted">#{sub.id}</td>
+                        <td className="cell-strong">{sub.studentName}</td>
+                        <td>{sub.problem}</td>
+                        <td><span className="pill-neutral">{sub.language}</span></td>
+                        <td>
+                          <span
+                            className={`verdict-chip ${
+                              sub.status === 'EVALUATED' || sub.status === 'ACCEPTED'
+                                ? 'ac'
+                                : sub.status === 'WRONG_ANSWER'
+                                ? 'wa'
+                                : 'pending'
+                            }`}
+                          >
+                            {(sub.status === 'EVALUATED' || sub.status === 'ACCEPTED') && <CheckCircle2 size={12} aria-hidden="true" />}
+                            {sub.status === 'WRONG_ANSWER' && <XCircle size={12} aria-hidden="true" />}
+                            {sub.status !== 'EVALUATED' && sub.status !== 'ACCEPTED' && sub.status !== 'WRONG_ANSWER' && <Clock size={12} aria-hidden="true" />}
+                            {sub.status === 'EVALUATED' ? 'ACCEPTED' : sub.status.replace(/_/g, ' ')}
+                          </span>
+                        </td>
+                        <td className={`cell-mono ${sub.score >= 80 ? 'status-ac' : 'status-wa'}`}>{sub.score}</td>
+                        <td className="cell-mono cell-muted">
+                          {new Date(sub.submittedAt).toLocaleDateString()} {new Date(sub.submittedAt).toLocaleTimeString()}
                         </td>
                       </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          )}
-
-          {active === 'notifications' && (
-            <div className="card">
-              <div className="card-header">
-                <div>
-                  <h3>
-                    <Bell size={15} aria-hidden="true" /> Notification Center
-                  </h3>
-                  <p>Live campus broadcasts from Notification Service (:8087)</p>
-                </div>
-                <button type="button" className="view-all">
-                  Mark all as read
-                </button>
-              </div>
-              <div className="card-body">
-                <div className="activity-list">
-                  {notificationsList.length > 0 ? (
-                    notificationsList.map((notif) => (
-                      <div className="activity-item" key={notif.id}>
-                        <div
-                          className={`activity-dot ${
-                            notif.type?.includes('STARTED')
-                              ? 'green'
-                              : notif.type?.includes('ENDED')
-                              ? 'orange'
-                              : 'purple'
-                          }`}
-                          aria-hidden="true"
-                        />
-                        <div style={{ flex: 1 }}>
-                          <div style={{ fontWeight: 600, color: 'var(--text-primary)', marginBottom: 2 }}>
-                            {notif.title}
-                          </div>
-                          <div className="activity-text">{notif.message}</div>
-                          <div className="activity-time">
-                            {new Date(notif.createdAt).toLocaleDateString()} {new Date(notif.createdAt).toLocaleTimeString()}
-                          </div>
-                        </div>
-                      </div>
+                    ))
+                  ) : submissionsList.length > 0 ? (
+                    submissionsList.map((sub) => (
+                      <tr key={sub.id}>
+                        <td className="cell-mono cell-muted">#{sub.id}</td>
+                        <td className="cell-strong">Problem #{sub.problemId}</td>
+                        <td><span className="pill-neutral">{sub.language}</span></td>
+                        <td>
+                          <span className={`verdict-chip ${sub.status === 'EVALUATED' ? 'ac' : 'pending'}`}>
+                            {sub.verdict || (sub.status === 'EVALUATED' ? 'ACCEPTED' : sub.status)}
+                          </span>
+                        </td>
+                        <td className="cell-mono status-ac">{sub.score ?? 100}</td>
+                        <td className="cell-mono cell-muted">
+                          {new Date(sub.submittedAt).toLocaleDateString()} {new Date(sub.submittedAt).toLocaleTimeString()}
+                        </td>
+                      </tr>
                     ))
                   ) : (
-                    DEFAULT_ACTIVITY.map((a, i) => (
-                      <div className="activity-item" key={i}>
-                        <div className={`activity-dot ${a.type}`} aria-hidden="true" />
-                        <div>
-                          <div className="activity-text">{a.text}</div>
-                          <div className="activity-time">{a.time}</div>
-                        </div>
-                      </div>
-                    ))
+                    <tr>
+                      <td colSpan={6} className="empty-table-cell">
+                        No submissions recorded yet. Open a problem to run and submit code.
+                      </td>
+                    </tr>
                   )}
-                </div>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        {active === 'notifications' && (
+          <section className="panel">
+            <div className="panel-header">
+              <div>
+                <h2>Inbox &amp; Alerts</h2>
+                <p>Course announcements and contest activity</p>
               </div>
             </div>
-          )}
-        </main>
-      </div>
+            <div className="panel-body timeline-list">
+              {notificationsList.length > 0
+                ? notificationsList.map((notif) => (
+                    <div className="timeline-row" key={notif.id}>
+                      <span
+                        className={`timeline-dot ${
+                          notif.type?.includes('STARTED')
+                            ? 'green'
+                            : notif.type?.includes('ENDED')
+                            ? 'orange'
+                            : 'blue'
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <div>
+                        <div className="cell-strong">{notif.title}</div>
+                        <div className="timeline-text">{notif.message}</div>
+                        <div className="timeline-time">
+                          {new Date(notif.createdAt).toLocaleDateString()} {new Date(notif.createdAt).toLocaleTimeString()}
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                : DEFAULT_ACTIVITY.map((a, i) => (
+                    <div className="timeline-row" key={i}>
+                      <span className={`timeline-dot ${a.type}`} aria-hidden="true" />
+                      <div>
+                        <div className="timeline-text">{a.text}</div>
+                        <div className="timeline-time">{a.time}</div>
+                      </div>
+                    </div>
+                  ))}
+            </div>
+          </section>
+        )}
+      </main>
 
       <CreateContestModal
         isOpen={isCreateModalOpen}

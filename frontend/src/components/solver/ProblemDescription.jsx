@@ -1,11 +1,13 @@
-import React from 'react';
-import { Star } from 'lucide-react';
+import React, { useState } from 'react';
+import { Check, Copy, Star } from 'lucide-react';
 
 const ProblemDescription = ({ problem, contest }) => {
+  const [copiedId, setCopiedId] = useState(null);
+
   if (!problem) {
     return (
       <div className="problem-loading">
-        <p>Loading problem description…</p>
+        <p>Loading problem statement…</p>
       </div>
     );
   }
@@ -40,12 +42,22 @@ const ProblemDescription = ({ problem, contest }) => {
 
   const difficultyClass = (problem.difficulty || 'Medium').toLowerCase();
 
+  const handleCopyInput = async (text, idx) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(idx);
+      setTimeout(() => setCopiedId(null), 1500);
+    } catch {
+      // ignore clipboard errors
+    }
+  };
+
   return (
     <div className="problem-description-container">
       <div className="problem-meta-tags">
         <span className={`tag-difficulty ${difficultyClass}`}>{problem.difficulty || 'Medium'}</span>
         <span className="tag-points">
-          <Star size={11} aria-hidden="true" /> {problem.points || 100} Points
+          <Star size={11} aria-hidden="true" /> {problem.points || 100} pts
         </span>
         <span className="tag-subject">{problem.category || contest?.subject || 'Algorithms'}</span>
       </div>
@@ -53,7 +65,7 @@ const ProblemDescription = ({ problem, contest }) => {
       <h1 className="problem-title">{problem.title || 'Two Sum Problem'}</h1>
 
       <div className="problem-section">
-        <h3>Description</h3>
+        <h3>Problem Statement</h3>
         <p className="problem-text" style={{ whiteSpace: 'pre-line' }}>
           {problem.description ||
             'Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target.'}
@@ -61,10 +73,28 @@ const ProblemDescription = ({ problem, contest }) => {
       </div>
 
       <div className="problem-section">
-        <h3>Examples</h3>
+        <h3>Sample Cases</h3>
         {sampleTestcases.map((tc, idx) => (
           <div key={tc.id || idx} className="example-box">
-            <div className="example-header">Example {idx + 1}</div>
+            <div className="example-header">
+              <span>Example {idx + 1}</span>
+              <button
+                type="button"
+                className="btn-copy-example"
+                onClick={() => handleCopyInput(tc.input, idx)}
+                title="Copy sample input"
+              >
+                {copiedId === idx ? (
+                  <>
+                    <Check size={11} aria-hidden="true" /> Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy size={11} aria-hidden="true" /> Copy input
+                  </>
+                )}
+              </button>
+            </div>
             <div className="example-body">
               <div className="example-row">
                 <span className="label">Input:</span>

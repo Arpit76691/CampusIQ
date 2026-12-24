@@ -1,12 +1,6 @@
-import React, { createContext, useState } from 'react';
+import React, { useState } from 'react';
 import { jwtDecode } from 'jwt-decode';
-
-export const AuthContext = createContext({
-  user: null,
-  token: null,
-  login: () => {},
-  logout: () => {},
-});
+import { AuthContext } from './authStore';
 
 const parseUserFromToken = (jwtToken) => {
   if (!jwtToken) return null;
@@ -14,7 +8,7 @@ const parseUserFromToken = (jwtToken) => {
     const decoded = jwtDecode(jwtToken);
     return {
       id: decoded.userId,
-      name: decoded.name || 'Fullstack Tester',
+      name: decoded.name || 'Candidate',
       email: decoded.email || decoded.sub,
       role: decoded.role || 'FACULTY',
     };

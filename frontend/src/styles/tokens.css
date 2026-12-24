@@ -1,0 +1,62 @@
+/* Design Tokens - Auto-generated */
+/* Do not edit directly - modify tokens.json instead */
+
+/* === PRIMITIVES === */
+:root {
+  --primitive-color-zinc-50: #FAFAFA;
+  --primitive-color-zinc-100: #F4F4F5;
+  --primitive-color-zinc-200: #E4E4E7;
+  --primitive-color-zinc-300: #D4D4D8;
+  --primitive-color-zinc-400: #A1A1AA;
+  --primitive-color-zinc-500: #71717A;
+  --primitive-color-zinc-600: #52525B;
+  --primitive-color-zinc-700: #3F3F46;
+  --primitive-color-zinc-800: #27272A;
+  --primitive-color-zinc-900: #18181B;
+  --primitive-color-zinc-950: #09090B;
+  --primitive-color-emerald-50: #F0FDF4;
+  --primitive-color-emerald-100: #DCFCE7;
+  --primitive-color-emerald-500: #22C55E;
+  --primitive-color-emerald-600: #16A34A;
+  --primitive-color-emerald-700: #15803D;
+  --primitive-color-emerald-800: #166534;
+  --primitive-color-amber-600: #D97706;
+  --primitive-color-amber-700: #B45309;
+  --primitive-color-red-600: #DC2626;
+  --primitive-color-red-700: #B91C1C;
+  --primitive-color-white: #FFFFFF;
+  --primitive-spacing-1: 0.25rem;
+  --primitive-spacing-2: 0.5rem;
+  --primitive-spacing-3: 0.75rem;
+  --primitive-spacing-4: 1rem;
+  --primitive-spacing-5: 1.25rem;
+  --primitive-spacing-6: 1.5rem;
+  --primitive-spacing-8: 2rem;
+  --primitive-radius-xs: 4px;
+  --primitive-radius-sm: 6px;
+  --primitive-radius-md: 8px;
+  --primitive-radius-lg: 10px;
+}
+
+/* === SEMANTIC === */
+:root {
+  --color-background: #FAFAFA;
+  --color-surface: #FFFFFF;
+  --color-chrome: #F4F4F5;
+  --color-foreground: #09090B;
+  --color-secondary-foreground: #52525B;
+  --color-muted-foreground: #71717A;
+  --color-primary: #15803D;
+  --color-primary-hover: #166534;
+  --color-ink: #18181B;
+  --color-ink-hover: #27272A;
+  --color-border: #E4E4E7;
+  --color-border-strong: #D4D4D8;
+  --color-destructive: #DC2626;
+  --color-warning: #D97706;
+}
+
+/* === COMPONENTS === */
+:root {
+
+}

@@ -44,7 +44,7 @@ const SkillRadar = ({ skills }) => {
             key={lvl}
             points={ringPoints}
             fill="none"
-            stroke="#232b3a"
+            stroke="var(--border)"
             strokeWidth="1"
           />
         );
@@ -60,7 +60,7 @@ const SkillRadar = ({ skills }) => {
               y1={center}
               x2={end.x}
               y2={end.y}
-              stroke="#232b3a"
+              stroke="var(--border)"
               strokeWidth="1"
             />
             <text
@@ -68,7 +68,7 @@ const SkillRadar = ({ skills }) => {
               y={labelPt.y}
               textAnchor="middle"
               dominantBaseline="middle"
-              fill="#94a3b8"
+              fill="var(--text-secondary)"
               fontSize="11"
               fontWeight="600"
               fontFamily="JetBrains Mono, monospace"
@@ -81,8 +81,8 @@ const SkillRadar = ({ skills }) => {
 
       <polygon
         points={dataPolygon}
-        fill="rgba(59, 130, 246, 0.16)"
-        stroke="#3b82f6"
+        fill="var(--accent-primary-muted)"
+        stroke="var(--accent-primary)"
         strokeWidth="1.75"
         strokeLinejoin="round"
       />
@@ -95,8 +95,8 @@ const SkillRadar = ({ skills }) => {
             cx={pt.x}
             cy={pt.y}
             r="3.5"
-            fill="#3b82f6"
-            stroke="#10141d"
+            fill="var(--accent-primary)"
+            stroke="var(--bg-surface)"
             strokeWidth="1.5"
           />
         );

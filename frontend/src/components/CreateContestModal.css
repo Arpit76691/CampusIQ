@@ -42,12 +42,12 @@
   width: 32px;
   height: 32px;
   background-color: var(--accent-primary-muted);
-  border: 1px solid rgba(59, 130, 246, 0.25);
+  border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--accent-primary);
+  color: var(--accent-primary-text);
 }
 
 .modal-header-title h3 {
@@ -185,14 +185,14 @@
 
 .modal-alert.error {
   background-color: var(--accent-red-muted);
-  border: 1px solid rgba(239, 68, 68, 0.35);
-  color: #fca5a5;
+  border: 1px solid rgba(220, 38, 38, 0.3);
+  color: var(--accent-red-text);
 }
 
 .modal-alert.success {
   background-color: var(--accent-green-muted);
-  border: 1px solid rgba(34, 197, 94, 0.35);
-  color: #86efac;
+  border: 1px solid rgba(22, 163, 74, 0.3);
+  color: var(--accent-green-text);
 }
 
 .modal-footer {

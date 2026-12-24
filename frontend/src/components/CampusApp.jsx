@@ -1,9 +1,7 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 
 /**
- * CampusApp — loads your original CampusIQ HTML app inside an iframe.
- * The iframe gives it full isolation so all its scripts, styles and routing
- * work exactly as you originally built them.
+ * CampusApp — loads legacy CampusIQ HTML app inside an isolated iframe.
  */
 const CampusApp = () => {
   return (

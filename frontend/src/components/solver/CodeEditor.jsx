@@ -1,50 +1,12 @@
 import React, { useRef } from 'react';
 import Editor from '@monaco-editor/react';
 import { RotateCcw } from 'lucide-react';
-
-export const STARTER_CODE = {
-  java: `import java.util.*;
-
-public class Solution {
-    public int[] twoSum(int[] nums, int target) {
-        // Write your solution here
-        
-        return new int[] {};
-    }
-}
-`,
-  python: `class Solution:
-    def twoSum(self, nums: list[int], target: int) -> list[int]:
-        # Write your code here
-        pass
-`,
-  cpp: `#include <vector>
-using namespace std;
-
-class Solution {
-public:
-    vector<int> twoSum(vector<int>& nums, int target) {
-        // Write your code here
-        
-        return {};
-    }
-};
-`,
-  javascript: `/**
- * @param {number[]} nums
- * @param {number} target
- * @return {number[]}
- */
-function twoSum(nums, target) {
-    // Write your code here
-    
-    return [];
-}
-`,
-};
+import { useTheme } from '../../context/themeStore';
+import { STARTER_CODE } from './starterCode';
 
 const CodeEditor = ({ language, setLanguage, code, setCode, problem }) => {
   const editorRef = useRef(null);
+  const { theme } = useTheme();
 
   const getTemplate = (lang) => {
     return problem?.starterCode?.[lang] || STARTER_CODE[lang] || '';
@@ -68,7 +30,7 @@ const CodeEditor = ({ language, setLanguage, code, setCode, problem }) => {
     <div className="code-editor-wrapper">
       <div className="editor-toolbar">
         <div className="editor-toolbar-left">
-          <label className="toolbar-label" htmlFor="lang-select">Language:</label>
+          <label className="toolbar-label" htmlFor="lang-select">Language</label>
           <select
             id="lang-select"
             className="select-language"
@@ -83,13 +45,16 @@ const CodeEditor = ({ language, setLanguage, code, setCode, problem }) => {
         </div>
 
         <div className="editor-toolbar-right">
+          <span className="editor-kbd-hint" title="Keyboard shortcuts">
+            Ctrl+Enter Run · Ctrl+Shift+Enter Submit
+          </span>
           <button
             type="button"
             className="btn-editor-action"
             onClick={handleResetCode}
             title="Reset to starter boilerplate"
           >
-            <RotateCcw size={13} /> Reset
+            <RotateCcw size={13} aria-hidden="true" /> Reset
           </button>
         </div>
       </div>
@@ -100,10 +65,10 @@ const CodeEditor = ({ language, setLanguage, code, setCode, problem }) => {
           language={language === 'cpp' ? 'cpp' : language}
           value={code}
           onChange={(val) => setCode(val || '')}
-          theme="vs-dark"
+          theme={theme === 'dark' ? 'vs-dark' : 'vs'}
           onMount={handleEditorDidMount}
           options={{
-            fontSize: 14,
+            fontSize: 13.5,
             fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
             minimap: { enabled: false },
             scrollBeyondLastLine: false,
