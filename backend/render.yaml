@@ -1,0 +1,37 @@
+# Render Blueprint (Reference for Cloud Hosting)
+# Deploy persistent PostgreSQL & Redis + Spring Boot Docker services,
+# or deploy the complete 13-container stack directly on an Always-Free Cloud VM.
+
+databases:
+  - name: campusiq-postgres
+    plan: free
+    databaseName: campusiq_auth
+    user: postgres
+
+services:
+  - type: keyvalue
+    name: campusiq-redis
+    plan: free
+    ipAllowList: []
+
+  - type: web
+    name: campusiq-frontend
+    runtime: docker
+    dockerfilePath: ./frontend/Dockerfile
+    dockerContext: ./frontend
+    plan: free
+    envVars:
+      - key: VITE_API_URL
+        value: /api
+      - key: VITE_WS_URL
+        value: /ws
+
+  - type: web
+    name: campusiq-gateway
+    runtime: docker
+    dockerfilePath: ./backend/api-gateway/Dockerfile
+    dockerContext: ./backend/api-gateway
+    plan: free
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
