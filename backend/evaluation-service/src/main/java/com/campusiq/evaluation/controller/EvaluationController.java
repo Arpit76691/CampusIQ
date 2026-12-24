@@ -1,5 +1,7 @@
 package com.campusiq.evaluation.controller;
 
+import com.campusiq.evaluation.dto.RunCodeRequest;
+import com.campusiq.evaluation.dto.RunCodeResponse;
 import com.campusiq.evaluation.model.EvaluationRecord;
 import com.campusiq.evaluation.service.EvaluationService;
 import lombok.RequiredArgsConstructor;
@@ -14,6 +16,11 @@ import java.util.List;
 public class EvaluationController {
 
     private final EvaluationService evaluationService;
+
+    @PostMapping("/run")
+    public ResponseEntity<RunCodeResponse> runCode(@RequestBody RunCodeRequest request) {
+        return ResponseEntity.ok(evaluationService.runInteractive(request));
+    }
 
     @GetMapping("/submission/{submissionId}")
     public ResponseEntity<List<EvaluationRecord>> getBySubmission(@PathVariable Long submissionId) {

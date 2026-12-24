@@ -40,6 +40,16 @@ public class Submission {
 
     private Integer score;
 
+    private String verdict;
+
+    private Long runtimeMs;
+
+    @Column(columnDefinition = "TEXT")
+    private String actualOutput;
+
+    @Column(columnDefinition = "TEXT")
+    private String feedback;
+
     @Column(nullable = false)
     private LocalDateTime submittedAt;
 

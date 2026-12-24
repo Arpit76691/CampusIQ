@@ -16,9 +16,10 @@ public class EvaluationResultConsumer {
 
     @KafkaListener(topics = "evaluation.completed", groupId = "submission-service")
     public void consumeEvaluationResult(EvaluationResult result) {
-        log.info("Received evaluation result for submissionId: {}, score: {}", result.getSubmissionId(), result.getScore());
+        log.info("Received evaluation result for submissionId: {}, verdict: {}, score: {}",
+                result.getSubmissionId(), result.getVerdict(), result.getScore());
         try {
-            submissionService.updateSubmissionResult(result.getSubmissionId(), result.getScore());
+            submissionService.updateSubmissionResult(result);
             log.info("Successfully updated submission {} with score {}", result.getSubmissionId(), result.getScore());
         } catch (Exception e) {
             log.error("Failed to process evaluation result for submissionId: {}", result.getSubmissionId(), e);

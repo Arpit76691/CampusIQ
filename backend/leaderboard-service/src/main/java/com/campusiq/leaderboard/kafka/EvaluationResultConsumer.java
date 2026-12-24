@@ -27,6 +27,12 @@ public class EvaluationResultConsumer {
         log.info("Received evaluation result: submissionId={}, userId={}, contestId={}, score={}",
                 result.getSubmissionId(), result.getUserId(), result.getContestId(), result.getScore());
 
+        if (result.getScore() == null || result.getScore() <= 0) {
+            log.info("Skipping leaderboard increment for non-positive score ({}) on submission {}",
+                    result.getScore(), result.getSubmissionId());
+            return;
+        }
+
         // Update the score in Redis
         leaderboardService.updateScore(
                 result.getContestId(),

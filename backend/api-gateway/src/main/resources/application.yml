@@ -50,6 +50,10 @@ spring:
           uri: http://${SUBMISSION_SERVICE_HOST:localhost}:8083
           predicates:
             - Path=/api/submissions/**
+        - id: evaluation-service
+          uri: http://${EVALUATION_SERVICE_HOST:localhost}:8084
+          predicates:
+            - Path=/api/evaluations/**
         - id: leaderboard-service
           uri: http://${LEADERBOARD_SERVICE_HOST:localhost}:8085
           predicates:

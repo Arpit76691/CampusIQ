@@ -35,6 +35,17 @@ public class EvaluationRecord {
     @Column(nullable = false)
     private Integer score;
 
+    private String verdict;
+
+    private Long runtimeMs;
+
+    private Integer passedCases;
+
+    private Integer totalCases;
+
+    @Column(columnDefinition = "TEXT")
+    private String actualOutput;
+
     @Column(columnDefinition = "TEXT")
     private String feedback;
 

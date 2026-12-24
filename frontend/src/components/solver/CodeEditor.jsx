@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import Editor from '@monaco-editor/react';
+import { RotateCcw } from 'lucide-react';
 
 export const STARTER_CODE = {
   java: `import java.util.*;
@@ -67,8 +68,9 @@ const CodeEditor = ({ language, setLanguage, code, setCode, problem }) => {
     <div className="code-editor-wrapper">
       <div className="editor-toolbar">
         <div className="editor-toolbar-left">
-          <label className="toolbar-label">Language:</label>
+          <label className="toolbar-label" htmlFor="lang-select">Language:</label>
           <select
+            id="lang-select"
             className="select-language"
             value={language}
             onChange={handleLanguageChange}
@@ -87,7 +89,7 @@ const CodeEditor = ({ language, setLanguage, code, setCode, problem }) => {
             onClick={handleResetCode}
             title="Reset to starter boilerplate"
           >
-            ↺ Reset
+            <RotateCcw size={13} /> Reset
           </button>
         </div>
       </div>
@@ -102,6 +104,7 @@ const CodeEditor = ({ language, setLanguage, code, setCode, problem }) => {
           onMount={handleEditorDidMount}
           options={{
             fontSize: 14,
+            fontFamily: "'JetBrains Mono', 'Fira Code', monospace",
             minimap: { enabled: false },
             scrollBeyondLastLine: false,
             automaticLayout: true,

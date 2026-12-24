@@ -103,6 +103,7 @@ services:
       AUTH_SERVICE_HOST: auth-service
       CONTEST_SERVICE_HOST: contest-service
       SUBMISSION_SERVICE_HOST: submission-service
+      EVALUATION_SERVICE_HOST: evaluation-service
       LEADERBOARD_SERVICE_HOST: leaderboard-service
       ANALYTICS_SERVICE_HOST: analytics-service
       NOTIFICATION_SERVICE_HOST: notification-service

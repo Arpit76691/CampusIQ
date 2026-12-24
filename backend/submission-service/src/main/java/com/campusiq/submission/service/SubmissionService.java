@@ -1,5 +1,6 @@
 package com.campusiq.submission.service;
 
+import com.campusiq.submission.dto.EvaluationResult;
 import com.campusiq.submission.dto.SubmissionEvent;
 import com.campusiq.submission.dto.SubmissionRequest;
 import com.campusiq.submission.dto.SubmissionResponse;
@@ -77,16 +78,30 @@ public class SubmissionService {
     }
 
     @Transactional
-    public void updateSubmissionResult(Long submissionId, Integer score) {
-        Submission submission = submissionRepository.findById(submissionId)
-                .orElseThrow(() -> new SubmissionNotFoundException(submissionId));
+    public void updateSubmissionResult(EvaluationResult result) {
+        Submission submission = submissionRepository.findById(result.getSubmissionId())
+                .orElseThrow(() -> new SubmissionNotFoundException(result.getSubmissionId()));
 
         submission.setStatus(SubmissionStatus.EVALUATED);
-        submission.setScore(score);
+        submission.setScore(result.getScore());
+        submission.setVerdict(result.getVerdict() != null ? result.getVerdict()
+                : (result.getScore() != null && result.getScore() >= 80 ? "ACCEPTED" : "WRONG_ANSWER"));
+        submission.setRuntimeMs(result.getRuntimeMs());
+        submission.setActualOutput(result.getActualOutput());
+        submission.setFeedback(result.getFeedback());
         submission.setEvaluatedAt(LocalDateTime.now());
 
         submissionRepository.save(submission);
-        log.info("Submission {} evaluated with score: {}", submissionId, score);
+        log.info("Submission {} evaluated: verdict={}, score={}", result.getSubmissionId(), submission.getVerdict(), result.getScore());
+    }
+
+    @Transactional
+    public void updateSubmissionResult(Long submissionId, Integer score) {
+        updateSubmissionResult(EvaluationResult.builder()
+                .submissionId(submissionId)
+                .score(score)
+                .verdict(score != null && score >= 80 ? "ACCEPTED" : "WRONG_ANSWER")
+                .build());
     }
 
     private SubmissionResponse mapToResponse(Submission submission) {
@@ -99,6 +114,10 @@ public class SubmissionService {
                 .language(submission.getLanguage())
                 .status(submission.getStatus())
                 .score(submission.getScore())
+                .verdict(submission.getVerdict())
+                .runtimeMs(submission.getRuntimeMs())
+                .actualOutput(submission.getActualOutput())
+                .feedback(submission.getFeedback())
                 .submittedAt(submission.getSubmittedAt())
                 .evaluatedAt(submission.getEvaluatedAt())
                 .build();

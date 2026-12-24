@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -34,11 +35,16 @@ public class AuthService {
             throw new UserAlreadyExistsException("Email already in use: " + normalizedEmail);
         }
 
+        Role requestedRole = Role.STUDENT;
+        if (request.getRole() != null && "FACULTY".equalsIgnoreCase(request.getRole().trim())) {
+            requestedRole = Role.FACULTY;
+        }
+
         User user = User.builder()
                 .name(request.getName() != null ? request.getName().trim() : "")
                 .email(normalizedEmail)
                 .password(passwordEncoder.encode(request.getPassword()))
-                .role(request.getRole() != null ? Role.valueOf(request.getRole().toUpperCase()) : Role.STUDENT)
+                .role(requestedRole)
                 .build();
 
         user = userRepository.save(user);
@@ -115,6 +121,34 @@ public class AuthService {
     public User getCurrentUser(Long userId) {
         return userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
+    }
+
+    public List<UserSummaryResponse> getAllUsers() {
+        return userRepository.findAll().stream()
+                .map(u -> UserSummaryResponse.builder()
+                        .id(u.getId())
+                        .name(u.getName())
+                        .email(u.getEmail())
+                        .role(u.getRole().name())
+                        .createdAt(u.getCreatedAt())
+                        .build())
+                .toList();
+    }
+
+    @Transactional
+    public UserSummaryResponse updateUserRole(Long targetUserId, String newRole) {
+        User user = userRepository.findById(targetUserId)
+                .orElseThrow(() -> new RuntimeException("User not found: " + targetUserId));
+        Role parsed = Role.valueOf(newRole.trim().toUpperCase());
+        user.setRole(parsed);
+        User saved = userRepository.save(user);
+        return UserSummaryResponse.builder()
+                .id(saved.getId())
+                .name(saved.getName())
+                .email(saved.getEmail())
+                .role(saved.getRole().name())
+                .createdAt(saved.getCreatedAt())
+                .build();
     }
 
     private String createRefreshToken(Long userId) {

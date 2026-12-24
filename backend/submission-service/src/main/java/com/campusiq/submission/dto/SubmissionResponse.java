@@ -22,6 +22,10 @@ public class SubmissionResponse {
     private String language;
     private SubmissionStatus status;
     private Integer score;
+    private String verdict;
+    private Long runtimeMs;
+    private String actualOutput;
+    private String feedback;
     private LocalDateTime submittedAt;
     private LocalDateTime evaluatedAt;
 }

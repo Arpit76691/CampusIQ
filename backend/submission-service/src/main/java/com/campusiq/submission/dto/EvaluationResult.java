@@ -18,5 +18,9 @@ public class EvaluationResult {
     private Long contestId;
     private Long problemId;
     private Integer score;
+    private String verdict;
+    private Long runtimeMs;
+    private String actualOutput;
+    private String feedback;
     private LocalDateTime evaluatedAt;
 }

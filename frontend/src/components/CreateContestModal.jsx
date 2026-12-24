@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import { AlertTriangle, CheckCircle2, Code2, Send, Trophy, X } from 'lucide-react';
 import './CreateContestModal.css';
 
 const SUBJECT_OPTIONS = ['DSA', 'DBMS', 'CN', 'OS', 'FSD', 'Cloud Computing'];
@@ -26,7 +27,7 @@ const CreateContestModal = ({ isOpen, onClose, token, onContestCreated }) => {
     difficulty: 'Medium',
     startTime: getDefaultStartTime(),
     endTime: getDefaultEndTime(),
-    maxParticipants: 150
+    maxParticipants: 150,
   });
 
   const [includeProblem, setIncludeProblem] = useState(true);
@@ -35,23 +36,32 @@ const CreateContestModal = ({ isOpen, onClose, token, onContestCreated }) => {
     description: '',
     points: 100,
     type: 'CODING',
-    correctAnswer: 'Optimal solution with O(N) complexity'
+    correctAnswer: 'Optimal solution with O(N) complexity',
   });
 
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleEsc = (e) => {
+      if (e.key === 'Escape' && !loading) onClose();
+    };
+    window.addEventListener('keydown', handleEsc);
+    return () => window.removeEventListener('keydown', handleEsc);
+  }, [isOpen, loading, onClose]);
+
   if (!isOpen) return null;
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleProblemChange = (e) => {
     const { name, value } = e.target;
-    setProblemData(prev => ({ ...prev, [name]: value }));
+    setProblemData((prev) => ({ ...prev, [name]: value }));
   };
 
   const handleSubmit = async (e) => {
@@ -79,11 +89,10 @@ const CreateContestModal = ({ isOpen, onClose, token, onContestCreated }) => {
     try {
       const authHeader = {
         headers: {
-          Authorization: `Bearer ${token}`
-        }
+          Authorization: `Bearer ${token}`,
+        },
       };
 
-      // 1. Create Contest
       const contestPayload = {
         title: formData.title.trim(),
         description: formData.description.trim() || 'CampusIQ Competitive Programming Challenge',
@@ -91,7 +100,7 @@ const CreateContestModal = ({ isOpen, onClose, token, onContestCreated }) => {
         difficulty: formData.difficulty,
         startTime: `${formData.startTime}:00`,
         endTime: `${formData.endTime}:00`,
-        maxParticipants: parseInt(formData.maxParticipants, 10) || 100
+        maxParticipants: parseInt(formData.maxParticipants, 10) || 100,
       };
 
       const contestRes = await axios.post(
@@ -102,14 +111,13 @@ const CreateContestModal = ({ isOpen, onClose, token, onContestCreated }) => {
 
       const createdContest = contestRes.data;
 
-      // 2. Add Problem if provided
       if (includeProblem && problemData.title.trim()) {
         const probPayload = {
           title: problemData.title.trim(),
           description: problemData.description.trim() || 'Solve the given algorithm problem within time constraints.',
           points: parseInt(problemData.points, 10) || 100,
           type: problemData.type,
-          correctAnswer: problemData.correctAnswer
+          correctAnswer: problemData.correctAnswer,
         };
 
         try {
@@ -123,8 +131,8 @@ const CreateContestModal = ({ isOpen, onClose, token, onContestCreated }) => {
         }
       }
 
-      setSuccessMsg(`Contest "${createdContest.title}" created successfully!`);
-      
+      setSuccessMsg(`Contest "${createdContest.title}" created successfully.`);
+
       if (onContestCreated) {
         onContestCreated(createdContest);
       }
@@ -133,7 +141,6 @@ const CreateContestModal = ({ isOpen, onClose, token, onContestCreated }) => {
         setLoading(false);
         onClose();
       }, 1200);
-
     } catch (err) {
       console.error('Failed to create contest:', err);
       const serverMsg = err.response?.data?.message || err.response?.data?.error || err.message;
@@ -144,34 +151,45 @@ const CreateContestModal = ({ isOpen, onClose, token, onContestCreated }) => {
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-container" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="modal-container"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="create-contest-title"
+      >
         <div className="modal-header">
           <div className="modal-header-title">
-            <div className="modal-header-icon">🏆</div>
+            <div className="modal-header-icon" aria-hidden="true">
+              <Trophy size={16} />
+            </div>
             <div>
-              <h3>Create New Contest</h3>
+              <h3 id="create-contest-title">Create New Contest</h3>
               <p>Faculty Portal · Publish algorithmic challenge to campus</p>
             </div>
           </div>
-          <button className="modal-close-btn" onClick={onClose} title="Close">✕</button>
+          <button type="button" className="modal-close-btn" onClick={onClose} aria-label="Close modal">
+            <X size={15} aria-hidden="true" />
+          </button>
         </div>
 
         <form onSubmit={handleSubmit}>
           <div className="modal-body">
             {errorMsg && (
-              <div className="modal-alert error">
-                <span>⚠️</span> {errorMsg}
+              <div className="modal-alert error" role="alert">
+                <AlertTriangle size={15} aria-hidden="true" style={{ flexShrink: 0 }} /> {errorMsg}
               </div>
             )}
             {successMsg && (
-              <div className="modal-alert success">
-                <span>✅</span> {successMsg}
+              <div className="modal-alert success" role="status">
+                <CheckCircle2 size={15} aria-hidden="true" style={{ flexShrink: 0 }} /> {successMsg}
               </div>
             )}
 
             <div className="form-group">
-              <label>Contest Title <span className="req">*</span></label>
+              <label htmlFor="contest-title">Contest Title <span className="req">*</span></label>
               <input
+                id="contest-title"
                 className="form-input"
                 name="title"
                 placeholder="e.g., Graph Algorithms Sprint & Shortest Path"
@@ -183,24 +201,29 @@ const CreateContestModal = ({ isOpen, onClose, token, onContestCreated }) => {
 
             <div className="form-row">
               <div className="form-group">
-                <label>Subject / Domain</label>
-                <select className="form-select" name="subject" value={formData.subject} onChange={handleChange}>
-                  {SUBJECT_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
+                <label htmlFor="contest-subject">Subject / Domain</label>
+                <select id="contest-subject" className="form-select" name="subject" value={formData.subject} onChange={handleChange}>
+                  {SUBJECT_OPTIONS.map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
                 </select>
               </div>
 
               <div className="form-group">
-                <label>Difficulty Tier</label>
-                <select className="form-select" name="difficulty" value={formData.difficulty} onChange={handleChange}>
-                  {DIFFICULTY_OPTIONS.map(d => <option key={d} value={d}>{d}</option>)}
+                <label htmlFor="contest-diff">Difficulty Tier</label>
+                <select id="contest-diff" className="form-select" name="difficulty" value={formData.difficulty} onChange={handleChange}>
+                  {DIFFICULTY_OPTIONS.map((d) => (
+                    <option key={d} value={d}>{d}</option>
+                  ))}
                 </select>
               </div>
             </div>
 
             <div className="form-row">
               <div className="form-group">
-                <label>Start Time <span className="req">*</span></label>
+                <label htmlFor="contest-start">Start Time <span className="req">*</span></label>
                 <input
+                  id="contest-start"
                   type="datetime-local"
                   className="form-input"
                   name="startTime"
@@ -211,8 +234,9 @@ const CreateContestModal = ({ isOpen, onClose, token, onContestCreated }) => {
               </div>
 
               <div className="form-group">
-                <label>End Time <span className="req">*</span></label>
+                <label htmlFor="contest-end">End Time <span className="req">*</span></label>
                 <input
+                  id="contest-end"
                   type="datetime-local"
                   className="form-input"
                   name="endTime"
@@ -224,8 +248,9 @@ const CreateContestModal = ({ isOpen, onClose, token, onContestCreated }) => {
             </div>
 
             <div className="form-group">
-              <label>Max Participant Capacity</label>
+              <label htmlFor="contest-cap">Max Participant Capacity</label>
               <input
+                id="contest-cap"
                 type="number"
                 min="10"
                 max="2000"
@@ -237,8 +262,9 @@ const CreateContestModal = ({ isOpen, onClose, token, onContestCreated }) => {
             </div>
 
             <div className="form-group">
-              <label>Description & Learning Objectives</label>
+              <label htmlFor="contest-desc">Description &amp; Learning Objectives</label>
               <textarea
+                id="contest-desc"
                 className="form-textarea"
                 name="description"
                 placeholder="Provide contest context, topics tested, rules and instructions for participants..."
@@ -247,17 +273,17 @@ const CreateContestModal = ({ isOpen, onClose, token, onContestCreated }) => {
               />
             </div>
 
-            {/* Problem Creator Section */}
             <div className="problem-toggle-section">
               <div className="problem-toggle-header" onClick={() => setIncludeProblem(!includeProblem)}>
                 <h4>
-                  <span>💻</span> Initial Problem Setup
+                  <Code2 size={15} aria-hidden="true" /> Initial Problem Setup
                 </h4>
                 <input
                   type="checkbox"
                   checked={includeProblem}
                   onChange={(e) => setIncludeProblem(e.target.checked)}
                   onClick={(e) => e.stopPropagation()}
+                  aria-label="Include initial problem setup"
                 />
               </div>
 
@@ -265,8 +291,9 @@ const CreateContestModal = ({ isOpen, onClose, token, onContestCreated }) => {
                 <div className="problem-fields">
                   <div className="form-row">
                     <div className="form-group">
-                      <label>Problem Title</label>
+                      <label htmlFor="prob-title">Problem Title</label>
                       <input
+                        id="prob-title"
                         className="form-input"
                         name="title"
                         placeholder="e.g. Dijkstra's Shortest Path Matrix"
@@ -275,8 +302,9 @@ const CreateContestModal = ({ isOpen, onClose, token, onContestCreated }) => {
                       />
                     </div>
                     <div className="form-group">
-                      <label>Points</label>
+                      <label htmlFor="prob-points">Points</label>
                       <input
+                        id="prob-points"
                         type="number"
                         min="10"
                         max="1000"
@@ -289,8 +317,9 @@ const CreateContestModal = ({ isOpen, onClose, token, onContestCreated }) => {
                   </div>
 
                   <div className="form-group">
-                    <label>Problem Statement</label>
+                    <label htmlFor="prob-desc">Problem Statement</label>
                     <textarea
+                      id="prob-desc"
                       className="form-textarea"
                       name="description"
                       placeholder="Given a graph represented by an adjacency matrix, find the shortest distance from node S to all other nodes."
@@ -301,15 +330,16 @@ const CreateContestModal = ({ isOpen, onClose, token, onContestCreated }) => {
 
                   <div className="form-row">
                     <div className="form-group">
-                      <label>Evaluation Type</label>
-                      <select className="form-select" name="type" value={problemData.type} onChange={handleProblemChange}>
+                      <label htmlFor="prob-type">Evaluation Type</label>
+                      <select id="prob-type" className="form-select" name="type" value={problemData.type} onChange={handleProblemChange}>
                         <option value="CODING">CODING (Automated Sandbox)</option>
                         <option value="MCQ">MCQ (Single Answer)</option>
                       </select>
                     </div>
                     <div className="form-group">
-                      <label>Expected Verification Answer</label>
+                      <label htmlFor="prob-answer">Expected Verification Answer</label>
                       <input
+                        id="prob-answer"
                         className="form-input"
                         name="correctAnswer"
                         placeholder="e.g. PriorityQueue O((V+E)logV)"
@@ -321,7 +351,6 @@ const CreateContestModal = ({ isOpen, onClose, token, onContestCreated }) => {
                 </div>
               )}
             </div>
-
           </div>
 
           <div className="modal-footer">
@@ -329,7 +358,7 @@ const CreateContestModal = ({ isOpen, onClose, token, onContestCreated }) => {
               Cancel
             </button>
             <button type="submit" className="btn-primary" disabled={loading}>
-              {loading ? 'Publishing Challenge...' : '🚀 Publish Contest'}
+              <Send size={14} aria-hidden="true" /> {loading ? 'Publishing Challenge…' : 'Publish Contest'}
             </button>
           </div>
         </form>

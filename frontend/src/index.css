@@ -1,41 +1,125 @@
-/* CampusIQ Global Styles */
-* {
+/* CampusIQ Design System — Swiss Graphite & Steel Accent */
+*,
+*::before,
+*::after {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
 :root {
-  --bg-primary: #0f0f1a;
-  --bg-secondary: #1a1a2e;
-  --bg-card: #16213e;
-  --bg-card-hover: #1e2d4a;
-  --accent-primary: #6c63ff;
-  --accent-secondary: #a855f7;
-  --accent-green: #10b981;
-  --accent-orange: #f59e0b;
+  /* Core Surfaces */
+  --bg-canvas: #0b0e14;
+  --bg-chrome: #10141d;
+  --bg-surface: #141923;
+  --bg-surface-hover: #1a212e;
+  --bg-input: #0d1118;
+  --bg-scrim: rgba(7, 9, 14, 0.76);
+
+  /* Legacy aliases mapped strictly to restrained surfaces */
+  --bg-primary: var(--bg-canvas);
+  --bg-secondary: var(--bg-chrome);
+  --bg-card: var(--bg-surface);
+  --bg-card-hover: var(--bg-surface-hover);
+
+  /* Strategic Accents */
+  --accent-primary: #3b82f6;
+  --accent-primary-hover: #2563eb;
+  --accent-primary-muted: rgba(59, 130, 246, 0.12);
+  --accent-green: #22c55e;
+  --accent-green-muted: rgba(34, 197, 94, 0.12);
+  --accent-orange: #eab308;
+  --accent-orange-muted: rgba(234, 179, 8, 0.12);
   --accent-red: #ef4444;
+  --accent-red-muted: rgba(239, 68, 68, 0.12);
+  --accent-cyan: #06b6d4;
   --accent-blue: #3b82f6;
-  --text-primary: #e2e8f0;
+
+  /* Text Hierarchy (>= 4.5:1 contrast on dark surfaces) */
+  --text-primary: #f1f5f9;
   --text-secondary: #94a3b8;
   --text-muted: #64748b;
-  --border: #1e3a5f;
-  --gradient-1: linear-gradient(135deg, #6c63ff, #a855f7);
-  --gradient-2: linear-gradient(135deg, #10b981, #3b82f6);
-  --gradient-3: linear-gradient(135deg, #f59e0b, #ef4444);
-  --shadow: 0 4px 24px rgba(108, 99, 255, 0.15);
+
+  /* Hairline Borders & Sharp Radii */
+  --border: #232b3a;
+  --border-strong: #333e52;
+  --border-color: var(--border);
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+
+  /* Typography */
+  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Minimal Elevation (structural separation, no glow) */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 
+html {
+  scroll-padding-top: 72px;
+}
+
+html,
 body {
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  background: var(--bg-primary);
+  font-family: var(--font-sans);
+  background-color: var(--bg-canvas);
   color: var(--text-primary);
   min-height: 100vh;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-a { text-decoration: none; color: inherit; }
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
 
-/* Scrollbar */
-::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { background: var(--bg-primary); }
-::-webkit-scrollbar-thumb { background: var(--accent-primary); border-radius: 3px; }
+button,
+a {
+  cursor: pointer;
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+}
+
+/* Visible keyboard focus across all controls */
+:focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+/* Clean Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #2b3547;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3d4b64;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
