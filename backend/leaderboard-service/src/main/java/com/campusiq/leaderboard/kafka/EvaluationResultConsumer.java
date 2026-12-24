@@ -11,7 +11,9 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Component
 @RequiredArgsConstructor
@@ -27,21 +29,30 @@ public class EvaluationResultConsumer {
         log.info("Received evaluation result: submissionId={}, userId={}, contestId={}, score={}",
                 result.getSubmissionId(), result.getUserId(), result.getContestId(), result.getScore());
 
+        Map<String, Object> liveEvent = new HashMap<>();
+        liveEvent.put("type", "EVALUATION_COMPLETED");
+        liveEvent.put("submissionId", result.getSubmissionId());
+        liveEvent.put("userId", result.getUserId());
+        liveEvent.put("contestId", result.getContestId());
+        liveEvent.put("problemId", result.getProblemId());
+        liveEvent.put("score", result.getScore() != null ? result.getScore() : 0.0);
+        liveEvent.put("feedback", result.getFeedback() != null ? result.getFeedback() : "");
+        liveEvent.put("timestamp", LocalDateTime.now().toString());
+        webSocketController.broadcastPlatformEvent(liveEvent);
+
         if (result.getScore() == null || result.getScore() <= 0) {
             log.info("Skipping leaderboard increment for non-positive score ({}) on submission {}",
                     result.getScore(), result.getSubmissionId());
             return;
         }
 
-        // Update the score in Redis
         leaderboardService.updateScore(
                 result.getContestId(),
                 result.getUserId(),
-                "user-" + result.getUserId(), // default username; enriched upstream if available
+                "user-" + result.getUserId(),
                 result.getScore()
         );
 
-        // Get the updated top 10 leaderboard
         List<LeaderboardEntry> top10 = leaderboardService.getLeaderboard(result.getContestId(), 10);
 
         LeaderboardUpdate update = LeaderboardUpdate.builder()
@@ -50,10 +61,16 @@ public class EvaluationResultConsumer {
                 .updatedAt(LocalDateTime.now())
                 .build();
 
-        // Broadcast via WebSocket
         webSocketController.broadcastLeaderboardUpdate(result.getContestId(), update);
-
-        // Publish to Kafka
         leaderboardEventProducer.sendLeaderboardUpdate(update);
+    }
+
+    @KafkaListener(topics = {"contest.started", "contest.ended"}, groupId = "leaderboard-service")
+    public void consumeContestEvent(Map<String, Object> contestEvent) {
+        if (contestEvent == null) return;
+        Map<String, Object> liveEvent = new HashMap<>(contestEvent);
+        liveEvent.putIfAbsent("type", "CONTEST_UPDATED");
+        liveEvent.put("timestamp", LocalDateTime.now().toString());
+        webSocketController.broadcastPlatformEvent(liveEvent);
     }
 }

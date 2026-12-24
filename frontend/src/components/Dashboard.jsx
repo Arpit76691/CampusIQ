@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext, useRef } from 'react';
+import React, { useState, useEffect, useContext, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import {
@@ -26,10 +26,12 @@ import {
 } from 'lucide-react';
 import { AuthContext } from '../context/authStore';
 import { useTheme } from '../context/themeStore';
+import { useWS } from '../context/wsStore';
 import BrandMark from './BrandMark';
 import CreateContestModal from './CreateContestModal';
 import SkillRadar from './SkillRadar';
 import ActivityHeatmap from './ActivityHeatmap';
+import { PROBLEM_BANK } from './solver/problemBankData';
 import './Dashboard.css';
 
 const NAV_ITEMS = [
@@ -42,69 +44,20 @@ const NAV_ITEMS = [
   { id: 'analytics', label: 'Analytics' },
 ];
 
-const DEFAULT_CONTESTS = [
-  { id: 1, name: 'Java & Algorithms Championship', subject: 'DSA', difficulty: 'Medium', participants: 342, time: 'Live now', status: 'live' },
-  { id: 2, name: 'DBMS Fundamentals Quiz', subject: 'DBMS', difficulty: 'Medium', participants: 215, time: 'Tomorrow, 10:00 AM', status: 'upcoming' },
-  { id: 3, name: 'CN Protocol Challenge', subject: 'CN', difficulty: 'Hard', participants: 178, time: 'Nov 20, 2:00 PM', status: 'upcoming' },
-  { id: 4, name: 'Cloud Basics Contest', subject: 'CC', difficulty: 'Easy', participants: 290, time: 'Ended', status: 'ended' },
-  { id: 5, name: 'FSD React Challenge', subject: 'FSD', difficulty: 'Medium', participants: 410, time: 'Ended', status: 'ended' },
+const FALLBACK_CONTESTS = [
+  { id: 1, name: 'Java & Algorithms Championship', subject: 'DSA', difficulty: 'Medium', participants: 342, time: 'Live', status: 'live' },
 ];
 
-const DEFAULT_PROBLEMS = [
-  { id: 1, title: 'Two Sum Problem', category: 'DSA', difficulty: 'Easy', points: 100, solvedCount: 1420, acceptance: '84.2%' },
-  { id: 2, title: 'Binary Tree Zigzag Traversal', category: 'DSA', difficulty: 'Medium', points: 150, solvedCount: 890, acceptance: '62.5%' },
-  { id: 3, title: 'LRU Cache Design', category: 'DSA', difficulty: 'Hard', points: 250, solvedCount: 430, acceptance: '41.1%' },
-  { id: 4, title: 'BCNF & 3NF Normalization Checker', category: 'DBMS', difficulty: 'Medium', points: 120, solvedCount: 650, acceptance: '71.8%' },
-  { id: 5, title: 'Subnet Mask & IP Routing Calculator', category: 'CN', difficulty: 'Medium', points: 130, solvedCount: 520, acceptance: '68.0%' },
-  { id: 6, title: 'Virtual Memory Page Replacement (FIFO vs LRU)', category: 'OS', difficulty: 'Hard', points: 200, solvedCount: 380, acceptance: '48.9%' },
-  { id: 7, title: 'Debounce & Throttle Implementation', category: 'FSD', difficulty: 'Medium', points: 110, solvedCount: 980, acceptance: '79.4%' },
+const BASE_SKILLS = [
+  { id: 'dsa', Icon: Layers, label: 'Data Structures & Algorithms', shortLabel: 'DSA', baselineSolved: 12, total: 30 },
+  { id: 'dbms', Icon: Database, label: 'Database Systems', shortLabel: 'DBMS', baselineSolved: 6, total: 20 },
+  { id: 'cn', Icon: Globe, label: 'Computer Networks', shortLabel: 'CN', baselineSolved: 5, total: 20 },
+  { id: 'cc', Icon: Cloud, label: 'Cloud Computing', shortLabel: 'Cloud', baselineSolved: 3, total: 15 },
+  { id: 'fsd', Icon: Code2, label: 'Full Stack Development', shortLabel: 'FSD', baselineSolved: 8, total: 25 },
+  { id: 'os', Icon: Cpu, label: 'Operating Systems', shortLabel: 'OS', baselineSolved: 4, total: 20 },
 ];
 
-const DEFAULT_LEADERBOARD = [
-  { rank: 1, name: 'Fullstack Tester', batch: 'Faculty', score: 2847, trend: 'up', userId: 3 },
-  { rank: 2, name: 'Arpit Verma', batch: 'CSE-A 2025', score: 2650, trend: 'up', userId: 101 },
-  { rank: 3, name: 'Priya Sharma', batch: 'CSE-B 2025', score: 2480, trend: 'up', userId: 102 },
-  { rank: 4, name: 'Rahul Singh', batch: 'CSE-A 2025', score: 2310, trend: 'down', userId: 103 },
-  { rank: 5, name: 'Sneha Patel', batch: 'CSE-C 2025', score: 2190, trend: 'up', userId: 104 },
-  { rank: 6, name: 'Dev Anand', batch: 'CSE-B 2025', score: 2050, trend: 'down', userId: 105 },
-];
-
-const SKILLS = [
-  { id: 'dsa', Icon: Layers, label: 'Data Structures & Algorithms', shortLabel: 'DSA', solved: 134, total: 200, pct: 67, level: 'Advanced' },
-  { id: 'dbms', Icon: Database, label: 'Database Systems', shortLabel: 'DBMS', solved: 78, total: 120, pct: 65, level: 'Intermediate' },
-  { id: 'cn', Icon: Globe, label: 'Computer Networks', shortLabel: 'CN', solved: 52, total: 100, pct: 52, level: 'Intermediate' },
-  { id: 'cc', Icon: Cloud, label: 'Cloud Computing', shortLabel: 'Cloud', solved: 40, total: 90, pct: 44, level: 'Developing' },
-  { id: 'fsd', Icon: Code2, label: 'Full Stack Development', shortLabel: 'FSD', solved: 95, total: 150, pct: 63, level: 'Advanced' },
-  { id: 'os', Icon: Cpu, label: 'Operating Systems', shortLabel: 'OS', solved: 61, total: 110, pct: 55, level: 'Intermediate' },
-];
-
-const DEFAULT_ACTIVITY = [
-  { type: 'green', text: <><strong>You</strong> passed <strong>Two Sum Problem</strong> in Java</>, time: '2 minutes ago' },
-  { type: 'blue', text: <><strong>Java &amp; Algorithms Championship</strong> is open for submissions</>, time: '15 minutes ago' },
-  { type: 'orange', text: <><strong>Priya Sharma</strong> moved ahead in CSE-A/B standings</>, time: '1 hour ago' },
-  { type: 'blue', text: <><strong>DBMS Fundamentals Quiz</strong> scheduled for tomorrow 10:00 AM</>, time: '3 hours ago' },
-  { type: 'green', text: <><strong>CN Protocol</strong> track milestone unlocked</>, time: 'Yesterday' },
-];
-
-const FACULTY_ALL_SUBMISSIONS = [
-  { id: 108, studentName: 'Fullstack Tester', problem: 'Two Sum Problem', language: 'Java', status: 'EVALUATED', score: 100, submittedAt: new Date(Date.now() - 1000 * 60 * 5).toISOString() },
-  { id: 107, studentName: 'Arpit Verma', problem: 'Two Sum Problem', language: 'Python', status: 'EVALUATED', score: 100, submittedAt: new Date(Date.now() - 1000 * 60 * 18).toISOString() },
-  { id: 106, studentName: 'Priya Sharma', problem: 'Binary Tree Zigzag Traversal', language: 'C++', status: 'EVALUATED', score: 95, submittedAt: new Date(Date.now() - 1000 * 60 * 42).toISOString() },
-  { id: 105, studentName: 'Rahul Singh', problem: 'LRU Cache Design', language: 'Java', status: 'WRONG_ANSWER', score: 40, submittedAt: new Date(Date.now() - 1000 * 60 * 75).toISOString() },
-  { id: 104, studentName: 'Sneha Patel', problem: 'Subnet Mask Calculator', language: 'Python', status: 'EVALUATED', score: 100, submittedAt: new Date(Date.now() - 1000 * 60 * 120).toISOString() },
-  { id: 103, studentName: 'Dev Anand', problem: 'BCNF Normalization Checker', language: 'Java', status: 'TIME_LIMIT_EXCEEDED', score: 0, submittedAt: new Date(Date.now() - 1000 * 60 * 180).toISOString() },
-];
-
-const SEEDED_USERS = [
-  { id: 1, name: 'System Administrator', email: 'admin@campusiq.com', role: 'ADMIN', batch: 'Platform Staff', status: 'ACTIVE' },
-  { id: 2, name: 'Prof. Sharma', email: 'tester@campusiq.com', role: 'FACULTY', batch: 'CSE Faculty', status: 'ACTIVE' },
-  { id: 3, name: 'Arpit Verma', email: 'arpit@campusiq.com', role: 'STUDENT', batch: 'CSE-A 2025', status: 'ACTIVE' },
-  { id: 4, name: 'Priya Sharma', email: 'priya@campusiq.com', role: 'STUDENT', batch: 'CSE-B 2025', status: 'ACTIVE' },
-  { id: 5, name: 'Rahul Singh', email: 'rahul@campusiq.com', role: 'STUDENT', batch: 'CSE-A 2025', status: 'ACTIVE' },
-  { id: 6, name: 'Test User', email: 'test@campusiq.com', role: 'STUDENT', batch: 'CSE-C 2025', status: 'ACTIVE' },
-];
-
-const MICROSERVICES_LIST = [
+const INFRA_NODES = [
   { name: 'API Gateway', port: ':8080', tech: 'Gateway Router' },
   { name: 'Auth Service', port: ':8081', tech: 'Identity & JWT' },
   { name: 'Contest Service', port: ':8082', tech: 'Assessments Store' },
@@ -120,9 +73,46 @@ const MICROSERVICES_LIST = [
 
 const formatRoleLabel = (r) => (r === 'ADMIN' ? 'Admin' : r === 'FACULTY' ? 'Faculty' : 'Student');
 
+const formatDuration = (ms) => {
+  const sec = Math.max(0, Math.floor(ms / 1000));
+  const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+  const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+  const s = String(sec % 60).padStart(2, '0');
+  return `${h}:${m}:${s}`;
+};
+
+const deriveContestStatus = (c, nowMs) => {
+  const startMs = c.startTime ? new Date(c.startTime).getTime() : null;
+  const endMs = c.endTime ? new Date(c.endTime).getTime() : null;
+  if (endMs && !Number.isNaN(endMs) && endMs <= nowMs) return 'ended';
+  if (startMs && !Number.isNaN(startMs) && startMs > nowMs) return 'upcoming';
+  if (c.status === 'ENDED') return 'ended';
+  if (c.status === 'UPCOMING' && startMs && startMs > nowMs) return 'upcoming';
+  return 'live';
+};
+
+const formatContestWindow = (c, nowMs) => {
+  const st = deriveContestStatus(c, nowMs);
+  if (st === 'live' && c.endTime) {
+    const endMs = new Date(c.endTime).getTime();
+    if (!Number.isNaN(endMs) && endMs > nowMs) {
+      return `Live · ${formatDuration(endMs - nowMs)}`;
+    }
+    return 'Live now';
+  }
+  if (st === 'upcoming' && c.startTime) {
+    const startMs = new Date(c.startTime).getTime();
+    if (!Number.isNaN(startMs)) {
+      return `Starts in ${formatDuration(startMs - nowMs)}`;
+    }
+  }
+  return st === 'ended' ? 'Ended' : c.status || 'Active';
+};
+
 const Dashboard = () => {
   const { user, token, logout } = useContext(AuthContext);
   const { theme, toggleTheme } = useTheme();
+  const { connected: wsConnected, subscribeToLeaderboard, subscribeToEvents } = useWS();
   const [active, setActive] = useState('dashboard');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -130,6 +120,8 @@ const Dashboard = () => {
   const [problemSearch, setProblemSearch] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const [problemDiff, setProblemDiff] = useState('all');
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [lastSyncedAt, setLastSyncedAt] = useState(null);
   const navigate = useNavigate();
   const userMenuRef = useRef(null);
 
@@ -139,17 +131,34 @@ const Dashboard = () => {
 
   const [analyticsData, setAnalyticsData] = useState(null);
   const [submissionsList, setSubmissionsList] = useState([]);
-  const [cohortSubmissions, setCohortSubmissions] = useState(FACULTY_ALL_SUBMISSIONS);
+  const [cohortSubmissions, setCohortSubmissions] = useState([]);
   const [notificationsList, setNotificationsList] = useState([]);
-  const [contestsList, setContestsList] = useState(DEFAULT_CONTESTS);
-  const [leaderboardList, setLeaderboardList] = useState(DEFAULT_LEADERBOARD);
-  const [directoryUsers, setDirectoryUsers] = useState(SEEDED_USERS);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [realtimeEvents, setRealtimeEvents] = useState([]);
+  const [contestsList, setContestsList] = useState(FALLBACK_CONTESTS);
+  const [problemsList, setProblemsList] = useState(
+    PROBLEM_BANK.map((p) => ({
+      id: p.id,
+      title: p.title,
+      category: p.category,
+      difficulty: p.difficulty,
+      points: p.points,
+      acceptance: p.acceptance || '72.0%',
+    }))
+  );
+  const [rawLeaderboard, setRawLeaderboard] = useState([]);
+  const [directoryUsers, setDirectoryUsers] = useState([]);
   const [clusterNodes, setClusterNodes] = useState(
-    MICROSERVICES_LIST.map((m) => ({ ...m, status: 'ONLINE' }))
+    INFRA_NODES.map((m) => ({ ...m, status: 'ONLINE' }))
   );
 
   const userName = user?.name || 'Candidate';
   const initials = userName.split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2);
+
+  useEffect(() => {
+    const timer = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     const handleOutside = (e) => {
@@ -160,6 +169,165 @@ const Dashboard = () => {
     document.addEventListener('mousedown', handleOutside);
     return () => document.removeEventListener('mousedown', handleOutside);
   }, []);
+
+  const syncAllData = useCallback(async () => {
+    if (!token) return;
+    const authHeaders = { Authorization: `Bearer ${token}` };
+    const apiBase = import.meta.env.VITE_API_URL;
+    const userId = user?.id || 2;
+
+    const reqs = await Promise.allSettled([
+      axios.get(`${apiBase}/contests`, { headers: authHeaders }),
+      axios.get(`${apiBase}/contests/problems`, { headers: authHeaders }),
+      axios.get(`${apiBase}/analytics/dashboard`, { headers: authHeaders }),
+      axios.get(`${apiBase}/submissions/user/${userId}`, { headers: authHeaders }),
+      axios.get(`${apiBase}/submissions/contest/1`, { headers: authHeaders }),
+      axios.get(`${apiBase}/notifications/user/${userId}`, { headers: authHeaders }),
+      axios.get(`${apiBase}/notifications/user/${userId}/unread-count`, { headers: authHeaders }),
+      axios.get(`${apiBase}/leaderboard/1`, { headers: authHeaders }),
+      axios.get(`${apiBase}/gateway/health`, { headers: authHeaders }),
+      user?.role === 'ADMIN' || user?.role === 'FACULTY'
+        ? axios.get(`${apiBase}/auth/users`, { headers: authHeaders })
+        : Promise.resolve({ data: [] }),
+    ]);
+
+    const [
+      contestsRes,
+      problemsRes,
+      analyticsRes,
+      userSubsRes,
+      contestSubsRes,
+      notifsRes,
+      unreadRes,
+      lbRes,
+      healthRes,
+      usersRes,
+    ] = reqs;
+
+    if (contestsRes.status === 'fulfilled' && Array.isArray(contestsRes.value.data) && contestsRes.value.data.length > 0) {
+      const mapped = contestsRes.value.data.map((c) => ({
+        id: c.id,
+        name: c.title,
+        subject: c.subject || 'CS',
+        difficulty: c.difficulty ? c.difficulty.charAt(0).toUpperCase() + c.difficulty.slice(1).toLowerCase() : 'Medium',
+        participants: c.maxParticipants || 100,
+        startTime: c.startTime,
+        endTime: c.endTime,
+        status: c.status,
+      }));
+      setContestsList(mapped);
+    }
+
+    if (problemsRes.status === 'fulfilled' && Array.isArray(problemsRes.value.data) && problemsRes.value.data.length > 0) {
+      const merged = problemsRes.value.data.map((p) => {
+        const ref = PROBLEM_BANK.find(
+          (b) => b.id === p.id || b.title.toLowerCase() === (p.title || '').toLowerCase()
+        );
+        return {
+          id: p.id,
+          contestId: p.contestId,
+          title: p.title,
+          category: ref?.category || p.type || 'CODING',
+          difficulty: ref?.difficulty || 'Medium',
+          points: p.points || ref?.points || 100,
+          acceptance: ref?.acceptance || '76.4%',
+        };
+      });
+      PROBLEM_BANK.forEach((b) => {
+        if (!merged.some((m) => m.id === b.id || m.title.toLowerCase() === b.title.toLowerCase())) {
+          merged.push({
+            id: b.id,
+            title: b.title,
+            category: b.category,
+            difficulty: b.difficulty,
+            points: b.points,
+            acceptance: b.acceptance || '72.0%',
+          });
+        }
+      });
+      setProblemsList(merged);
+    }
+
+    if (analyticsRes.status === 'fulfilled' && analyticsRes.value.data && typeof analyticsRes.value.data === 'object') {
+      setAnalyticsData(analyticsRes.value.data);
+    }
+
+    if (userSubsRes.status === 'fulfilled' && Array.isArray(userSubsRes.value.data)) {
+      setSubmissionsList(userSubsRes.value.data);
+    }
+
+    if (contestSubsRes.status === 'fulfilled' && Array.isArray(contestSubsRes.value.data)) {
+      setCohortSubmissions(contestSubsRes.value.data);
+    }
+
+    if (notifsRes.status === 'fulfilled' && Array.isArray(notifsRes.value.data)) {
+      setNotificationsList(notifsRes.value.data);
+    }
+
+    if (unreadRes.status === 'fulfilled' && typeof unreadRes.value.data?.unreadCount === 'number') {
+      setUnreadCount(unreadRes.value.data.unreadCount);
+    }
+
+    if (lbRes.status === 'fulfilled' && Array.isArray(lbRes.value.data)) {
+      setRawLeaderboard(lbRes.value.data);
+    }
+
+    if (healthRes.status === 'fulfilled' && Array.isArray(healthRes.value.data) && healthRes.value.data.length > 0) {
+      setClusterNodes(healthRes.value.data);
+    }
+
+    if (usersRes.status === 'fulfilled' && Array.isArray(usersRes.value.data) && usersRes.value.data.length > 0) {
+      setDirectoryUsers(
+        usersRes.value.data.map((u) => ({
+          id: u.id,
+          name: u.name,
+          email: u.email,
+          role: u.role,
+          batch: u.role === 'ADMIN' ? 'Platform Staff' : u.role === 'FACULTY' ? 'CS Faculty' : 'Campus Cohort',
+          status: 'ACTIVE',
+        }))
+      );
+    }
+
+    setLastSyncedAt(new Date());
+  }, [token, user?.id, user?.role]);
+
+  useEffect(() => {
+    const initTimer = setTimeout(() => {
+      syncAllData();
+    }, 0);
+    const poll = setInterval(syncAllData, 10000);
+    const onFocus = () => syncAllData();
+    window.addEventListener('focus', onFocus);
+    return () => {
+      clearTimeout(initTimer);
+      clearInterval(poll);
+      window.removeEventListener('focus', onFocus);
+    };
+  }, [syncAllData]);
+
+  useEffect(() => {
+    const unsubLb = subscribeToLeaderboard(1, (data) => {
+      if (data && Array.isArray(data.entries)) {
+        setRawLeaderboard(data.entries);
+        setLastSyncedAt(new Date());
+      } else if (Array.isArray(data)) {
+        setRawLeaderboard(data);
+        setLastSyncedAt(new Date());
+      }
+    });
+
+    const unsubEvents = subscribeToEvents((evt) => {
+      if (!evt || typeof evt !== 'object') return;
+      setRealtimeEvents((prev) => [evt, ...prev].slice(0, 12));
+      syncAllData();
+    });
+
+    return () => {
+      unsubLb();
+      unsubEvents();
+    };
+  }, [subscribeToLeaderboard, subscribeToEvents, syncAllData]);
 
   const handleSelectNav = (id) => {
     setActive(id);
@@ -175,11 +343,13 @@ const Dashboard = () => {
         ? newContest.difficulty.charAt(0).toUpperCase() + newContest.difficulty.slice(1).toLowerCase()
         : 'Medium',
       participants: newContest.maxParticipants || 150,
-      time: 'Live now',
-      status: 'live',
+      startTime: newContest.startTime,
+      endTime: newContest.endTime,
+      status: newContest.status || 'LIVE',
     };
     setContestsList((prev) => [mapped, ...prev]);
     setActive('contests');
+    syncAllData();
   };
 
   const handleRoleUpdate = async (targetUserId, newRole) => {
@@ -193,174 +363,152 @@ const Dashboard = () => {
         { role: newRole },
         { headers: { Authorization: `Bearer ${token}` } }
       );
+      syncAllData();
     } catch {
-      // Keep UI responsive; server rollback handled on reload if rejected
+      syncAllData();
     }
   };
 
-  useEffect(() => {
-    const authHeaders = token ? { Authorization: `Bearer ${token}` } : {};
-
-    axios
-      .get(`${import.meta.env.VITE_API_URL}/contests`, { headers: authHeaders })
-      .then((res) => {
-        if (Array.isArray(res.data) && res.data.length > 0) {
-          const mapped = res.data.map((c) => ({
-            id: c.id,
-            name: c.title,
-            subject: c.subject || 'CS',
-            difficulty: c.difficulty ? c.difficulty.charAt(0) + c.difficulty.slice(1).toLowerCase() : 'Medium',
-            participants: c.maxParticipants || 100,
-            time: c.status === 'UPCOMING' || c.status === 'ACTIVE' ? 'Live now' : c.status || 'Active',
-            status: 'live',
-          }));
-          setContestsList([...mapped, ...DEFAULT_CONTESTS.slice(1)]);
-        }
-      })
-      .catch(() => {});
-
-    axios
-      .get(`${import.meta.env.VITE_API_URL}/analytics/dashboard`, { headers: authHeaders })
-      .then((res) => {
-        if (res.data && typeof res.data === 'object' && !Array.isArray(res.data)) {
-          setAnalyticsData(res.data);
-        }
-      })
-      .catch(() => {});
-
-    const userId = user?.id || 3;
-    axios
-      .get(`${import.meta.env.VITE_API_URL}/submissions/user/${userId}`, { headers: authHeaders })
-      .then((res) => {
-        if (Array.isArray(res.data) && res.data.length > 0) {
-          setSubmissionsList(res.data);
-        }
-      })
-      .catch(() => {});
-
-    axios
-      .get(`${import.meta.env.VITE_API_URL}/submissions/contest/1`, { headers: authHeaders })
-      .then((res) => {
-        if (Array.isArray(res.data) && res.data.length > 0) {
-          const mapped = res.data.map((s) => ({
-            id: s.id,
-            studentName: `User #${s.userId}`,
-            problem: `Problem #${s.problemId}`,
-            language: s.language || 'JAVA',
-            status: s.verdict || s.status || 'EVALUATED',
-            score: s.score ?? 0,
-            submittedAt: s.submittedAt,
-          }));
-          setCohortSubmissions(mapped);
-        }
-      })
-      .catch(() => {});
-
-    axios
-      .get(`${import.meta.env.VITE_API_URL}/notifications/user/${userId}`, { headers: authHeaders })
-      .then((res) => {
-        if (Array.isArray(res.data) && res.data.length > 0) {
-          setNotificationsList(res.data);
-        }
-      })
-      .catch(() => {});
-
-    axios
-      .get(`${import.meta.env.VITE_API_URL}/leaderboard/1`, { headers: authHeaders })
-      .then((res) => {
-        if (Array.isArray(res.data) && res.data.length > 0) {
-          const mappedLb = res.data.map((e, idx) => ({
-            rank: e.rank || idx + 1,
-            name: e.username || `User #${e.userId}`,
-            batch: e.userId === 3 ? 'Faculty' : 'CSE-A 2025',
-            score: Math.round(e.score || 0),
-            trend: 'up',
-            userId: e.userId,
-          }));
-          setLeaderboardList(mappedLb);
-        }
-      })
-      .catch(() => {});
-
-    if (user?.role === 'ADMIN' || user?.role === 'FACULTY') {
-      axios
-        .get(`${import.meta.env.VITE_API_URL}/auth/users`, { headers: authHeaders })
-        .then((res) => {
-          if (Array.isArray(res.data) && res.data.length > 0) {
-            setDirectoryUsers(
-              res.data.map((u) => ({
-                id: u.id,
-                name: u.name,
-                email: u.email,
-                role: u.role,
-                batch: u.role === 'ADMIN' ? 'Platform Staff' : u.role === 'FACULTY' ? 'CS Faculty' : 'Campus Cohort',
-                status: 'ACTIVE',
-              }))
-            );
-          }
-        })
-        .catch(() => {});
+  const handleMarkAllRead = async () => {
+    if (!token || !user?.id) return;
+    setUnreadCount(0);
+    setNotificationsList((prev) => prev.map((n) => ({ ...n, read: true })));
+    try {
+      await axios.put(
+        `${import.meta.env.VITE_API_URL}/notifications/user/${user.id}/mark-all-read`,
+        {},
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+    } catch {
+      // ignore
     }
+  };
 
-    axios
-      .get(`${import.meta.env.VITE_API_URL}/gateway/health`, { headers: authHeaders })
-      .then((res) => {
-        if (Array.isArray(res.data) && res.data.length > 0) {
-          setClusterNodes(res.data);
-        }
-      })
-      .catch(() => {});
-  }, [token, user?.id, user?.role]);
+  const resolveUserName = (uid, fallbackName) => {
+    if (user?.id && Number(uid) === Number(user.id)) return user.name;
+    const found = directoryUsers.find((u) => Number(u.id) === Number(uid));
+    if (found?.name) return found.name;
+    if (fallbackName && !fallbackName.startsWith('user-')) return fallbackName;
+    return `Candidate #${uid}`;
+  };
 
-  const filteredContests = contestsList.filter((c) => {
-    if (contestFilter === 'all') return true;
-    return c.status === contestFilter;
+  const resolveUserBatch = (uid) => {
+    const found = directoryUsers.find((u) => Number(u.id) === Number(uid));
+    return found?.batch || 'Campus Cohort';
+  };
+
+  const leaderboardList = rawLeaderboard.map((e, idx) => ({
+    rank: e.rank || idx + 1,
+    userId: e.userId,
+    name: resolveUserName(e.userId, e.username),
+    batch: resolveUserBatch(e.userId),
+    score: Math.round(e.score || 0),
+    trend: 'up',
+  }));
+
+  const normalizedContests = contestsList.map((c) => {
+    const derived = deriveContestStatus(c, nowMs);
+    return {
+      ...c,
+      liveStatus: derived,
+      windowLabel: formatContestWindow(c, nowMs),
+    };
   });
 
-  const filteredProblems = DEFAULT_PROBLEMS.filter((p) => {
+  const filteredContests = normalizedContests.filter((c) => {
+    if (contestFilter === 'all') return true;
+    return c.liveStatus === contestFilter;
+  });
+
+  const filteredProblems = problemsList.filter((p) => {
     const matchSearch =
       p.title.toLowerCase().includes(problemSearch.toLowerCase()) ||
-      p.category.toLowerCase().includes(problemSearch.toLowerCase());
-    const matchDiff = problemDiff === 'all' || p.difficulty.toLowerCase() === problemDiff.toLowerCase();
+      (p.category || '').toLowerCase().includes(problemSearch.toLowerCase());
+    const matchDiff = problemDiff === 'all' || (p.difficulty || '').toLowerCase() === problemDiff.toLowerCase();
     return matchSearch && matchDiff;
   });
 
   const quickSearchContests = problemSearch.trim()
-    ? contestsList.filter((c) => c.name.toLowerCase().includes(problemSearch.toLowerCase())).slice(0, 3)
+    ? normalizedContests.filter((c) => c.name.toLowerCase().includes(problemSearch.toLowerCase())).slice(0, 3)
     : [];
   const quickSearchProblems = problemSearch.trim() ? filteredProblems.slice(0, 4) : [];
 
   const onlineServiceCount = clusterNodes.filter((n) => n.status === 'ONLINE' && n.port?.startsWith(':808')).length;
-  const liveContest = contestsList.find((c) => c.status === 'live') || contestsList[0];
+  const liveContest = normalizedContests.find((c) => c.liveStatus === 'live') || normalizedContests[0];
 
-  const liveSkills = SKILLS.map((skill) => {
-    const bonus = submissionsList.filter((s) => {
+  const allLiveSubmissions = [
+    ...submissionsList,
+    ...cohortSubmissions.filter((cs) => !submissionsList.some((us) => us.id === cs.id)),
+  ];
+
+  const liveSkills = BASE_SKILLS.map((skill) => {
+    const acceptedInTrack = allLiveSubmissions.filter((s) => {
       const verdict = (s.verdict || s.status || '').toUpperCase();
       if (verdict !== 'ACCEPTED' && verdict !== 'EVALUATED') return false;
-      const prob = DEFAULT_PROBLEMS.find((p) => p.id === s.problemId);
-      return (prob?.category || 'DSA').toUpperCase() === skill.id.toUpperCase();
+      const prob = problemsList.find((p) => p.id === s.problemId);
+      const cat = (prob?.category || 'DSA').toUpperCase();
+      return cat === skill.id.toUpperCase() || (skill.id === 'dsa' && cat === 'CODING');
     }).length;
-    const solved = Math.min(skill.total, skill.solved + bonus);
+    const solved = Math.min(skill.total, skill.baselineSolved + acceptedInTrack);
     const pct = Math.round((solved / skill.total) * 100);
-    return { ...skill, solved, pct };
+    const level = pct >= 65 ? 'Advanced' : pct >= 45 ? 'Intermediate' : 'Developing';
+    return { ...skill, solved, pct, level };
   });
 
   const liveActivity = [
-    ...notificationsList.slice(0, 3).map((n) => ({
-      type: n.type?.includes('ENDED') ? 'orange' : 'blue',
-      text: <><strong>{n.title || 'Update'}</strong> {n.message ? `— ${n.message}` : ''}</>,
-      time: n.createdAt ? new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Recent',
-    })),
-    ...submissionsList.slice(0, 3).map((s) => {
-      const v = (s.verdict || s.status || '').toUpperCase();
+    ...realtimeEvents.map((evt) => {
+      if (evt.type === 'EVALUATION_COMPLETED') {
+        const actor = resolveUserName(evt.userId);
+        const passed = Number(evt.score || 0) > 0;
+        const prob = problemsList.find((p) => Number(p.id) === Number(evt.problemId));
+        return {
+          type: passed ? 'green' : 'orange',
+          text: (
+            <>
+              <strong>{actor}</strong> {passed ? 'passed' : 'attempted'}{' '}
+              <strong>{prob?.title || `Problem #${evt.problemId}`}</strong> ({Math.round(evt.score || 0)} pts)
+            </>
+          ),
+          time: evt.timestamp ? new Date(evt.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : 'Just now',
+        };
+      }
       return {
-        type: v === 'ACCEPTED' || v === 'EVALUATED' ? 'green' : 'orange',
-        text: <><strong>You</strong> submitted <strong>Problem #{s.problemId}</strong> ({s.language || 'Code'}) — {v}</>,
-        time: s.submittedAt ? new Date(s.submittedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Recent',
+        type: 'blue',
+        text: <><strong>{evt.title || 'Contest Update'}</strong> — {evt.eventType || 'LIVE'}</>,
+        time: evt.timestamp ? new Date(evt.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Just now',
       };
     }),
-    ...DEFAULT_ACTIVITY,
-  ].slice(0, 5);
+    ...notificationsList.map((n) => ({
+      type: n.type?.includes('ENDED') ? 'orange' : 'blue',
+      text: <><strong>{n.title || 'Notification'}</strong>{n.message ? ` — ${n.message}` : ''}</>,
+      time: n.createdAt ? new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Recent',
+    })),
+    ...allLiveSubmissions
+      .slice()
+      .sort((a, b) => new Date(b.submittedAt || 0) - new Date(a.submittedAt || 0))
+      .slice(0, 5)
+      .map((s) => {
+        const v = (s.verdict || s.status || '').toUpperCase();
+        const actor = resolveUserName(s.userId);
+        const prob = problemsList.find((p) => Number(p.id) === Number(s.problemId));
+        return {
+          type: v === 'ACCEPTED' || v === 'EVALUATED' ? 'green' : 'orange',
+          text: (
+            <>
+              <strong>{actor}</strong> submitted <strong>{prob?.title || `Problem #${s.problemId}`}</strong> ({s.language || 'Code'}) — {v}
+            </>
+          ),
+          time: s.submittedAt ? new Date(s.submittedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Recent',
+        };
+      }),
+  ].slice(0, 6);
+
+  const myLbEntry = leaderboardList.find((e) => user?.id && Number(e.userId) === Number(user.id));
+  const acceptedUserCount = new Set(
+    submissionsList
+      .filter((s) => ['ACCEPTED', 'EVALUATED'].includes((s.verdict || s.status || '').toUpperCase()))
+      .map((s) => s.problemId)
+  ).size;
 
   const pageMeta = (() => {
     switch (active) {
@@ -369,46 +517,28 @@ const Dashboard = () => {
           title: viewMode === 'ADMIN' ? 'Department Overview' : viewMode === 'FACULTY' ? 'Course & Contest Desk' : 'Workspace Overview',
           subtitle:
             viewMode === 'ADMIN'
-              ? 'Manage enrolled accounts, active assessment windows, and platform health.'
+              ? 'Manage enrolled accounts, live assessment windows, and platform health.'
               : viewMode === 'FACULTY'
-              ? 'Author coding assessments, inspect submission accuracy, and follow cohort standings.'
-              : 'Active coding rounds, weekly practice cadence, and problem sets.',
+              ? 'Author coding assessments, inspect live submission verdicts, and follow standings.'
+              : 'Live coding rounds, submission activity, and benchmark progress.',
         };
       case 'contests':
-        return {
-          title: 'Contests & Assessments',
-          subtitle: 'Timed programming rounds and scheduled departmental evaluations.',
-        };
+        return { title: 'Contests & Assessments', subtitle: 'Timed programming rounds synced with PostgreSQL and Kafka.' };
       case 'problems':
-        return {
-          title: 'Problemset',
-          subtitle: 'Curated exercises across Algorithms, DBMS, Networks, OS, and Full Stack.',
-        };
+        return { title: 'Problemset', subtitle: 'Active assessment problems executable in Java 21, Python 3.12, C++ 20, and Node.js.' };
       case 'leaderboard':
-        return {
-          title: 'Standings',
-          subtitle: 'Live cohort ranking updated on accepted submissions.',
-        };
+        return { title: 'Standings', subtitle: 'Live cohort ranking streamed over WebSocket from Redis Sorted Sets.' };
       case 'skills':
-        return {
-          title: 'Skill Matrix',
-          subtitle: 'Topic-by-topic progress and recommended follow-up problems.',
-        };
+        return { title: 'Skill Matrix', subtitle: 'Topic proficiency updated automatically from evaluated submissions.' };
       case 'analytics':
-        return {
-          title: 'Analytics & Telemetry',
-          subtitle: 'Cohort completion rates and real-time service diagnostics.',
-        };
+        return { title: 'Analytics & Telemetry', subtitle: 'Live cohort metrics and gateway health probes.' };
       case 'submissions':
         return {
           title: viewMode === 'STUDENT' ? 'My Submissions' : 'Cohort Submissions',
-          subtitle: 'Evaluated runs, execution verdicts, and earned test scores.',
+          subtitle: 'Real-time evaluation feed with judge verdicts and execution timings.',
         };
       case 'notifications':
-        return {
-          title: 'Inbox & Alerts',
-          subtitle: 'Contest announcements, schedule reminders, and rank changes.',
-        };
+        return { title: 'Inbox & Alerts', subtitle: 'Real-time contest events and leaderboard notifications.' };
       default:
         return { title: 'CampusIQ', subtitle: '' };
     }
@@ -417,23 +547,23 @@ const Dashboard = () => {
   const metricStrip =
     viewMode === 'ADMIN'
       ? [
-          { label: 'Services Online', value: `${onlineServiceCount}/8`, note: 'API nodes healthy', target: 'analytics' },
-          { label: 'Registered Users', value: String(directoryUsers.length), note: 'Active accounts', target: 'dashboard' },
-          { label: 'Contests', value: String(contestsList.length), note: '1 live round', target: 'contests' },
-          { label: 'Cohort Submissions', value: String(cohortSubmissions.length), note: 'Latest feed', target: 'submissions' },
+          { label: 'Services Online', value: `${onlineServiceCount}/8`, note: 'Live probe (10s)', target: 'analytics' },
+          { label: 'Registered Users', value: String(directoryUsers.length), note: 'PostgreSQL directory', target: 'dashboard' },
+          { label: 'Contests', value: String(normalizedContests.length), note: `${normalizedContests.filter((c) => c.liveStatus === 'live').length} active`, target: 'contests' },
+          { label: 'Cohort Submissions', value: String(cohortSubmissions.length), note: 'Live submission stream', target: 'submissions' },
         ]
       : viewMode === 'FACULTY'
       ? [
-          { label: 'Active Contests', value: String(contestsList.length), note: 'Spring term 2026', target: 'contests' },
-          { label: 'Submissions Graded', value: String(analyticsData?.totalSubmissions || cohortSubmissions.length || 1420), note: 'Automated runner', target: 'submissions' },
-          { label: 'Cohort Average', value: `${analyticsData?.averagePlatformScore ? Math.round(analyticsData.averagePlatformScore) : 74}%`, note: 'Pass rate', target: 'analytics' },
-          { label: 'Enrolled Students', value: String(analyticsData?.totalStudents || 342), note: 'CSE 2025 cohorts', target: 'leaderboard' },
+          { label: 'Total Contests', value: String(normalizedContests.length), note: `${normalizedContests.filter((c) => c.liveStatus === 'live').length} live now`, target: 'contests' },
+          { label: 'Cohort Runs', value: String(cohortSubmissions.length), note: 'Recorded in judge', target: 'submissions' },
+          { label: 'Cohort Average', value: `${analyticsData?.averagePlatformScore ? Math.round(analyticsData.averagePlatformScore) : 0} pts`, note: 'Live analytics feed', target: 'analytics' },
+          { label: 'Ranked Candidates', value: String(leaderboardList.length), note: 'On active standings', target: 'leaderboard' },
         ]
       : [
-          { label: 'Contest Rating', value: '2,847', note: 'Batch rank #1', target: 'leaderboard' },
-          { label: 'Problems Solved', value: String(submissionsList.length > 0 ? 460 + submissionsList.length : 460), note: 'Across 6 tracks', target: 'problems' },
-          { label: 'Active Streak', value: '23d', note: 'Personal best', target: 'skills' },
-          { label: 'Pending Rounds', value: String(contestsList.filter((c) => c.status !== 'ended').length), note: 'Next open now', target: 'contests' },
+          { label: 'Contest Score', value: myLbEntry ? `${myLbEntry.score} pts` : `${submissionsList.reduce((acc, s) => acc + (s.score || 0), 0)} pts`, note: myLbEntry ? `Rank #${myLbEntry.rank}` : 'Unranked yet', target: 'leaderboard' },
+          { label: 'Problems Passed', value: String(acceptedUserCount), note: `of ${problemsList.length} cataloged`, target: 'problems' },
+          { label: 'My Submissions', value: String(submissionsList.length), note: 'Live run history', target: 'submissions' },
+          { label: 'Live Contests', value: String(normalizedContests.filter((c) => c.liveStatus === 'live').length), note: liveContest?.windowLabel || 'Ready', target: 'contests' },
         ];
 
   const cycleRoleView = () => {
@@ -536,7 +666,7 @@ const Dashboard = () => {
                           onMouseDown={() => navigate(`/problem/${p.id}`)}
                         >
                           <span>{p.title}</span>
-                          <span className={`pill-diff ${p.difficulty.toLowerCase()}`}>{p.difficulty}</span>
+                          <span className={`pill-diff ${(p.difficulty || 'medium').toLowerCase()}`}>{p.difficulty}</span>
                         </button>
                       ))}
                     </>
@@ -552,11 +682,11 @@ const Dashboard = () => {
               type="button"
               className={`nav-icon-btn ${active === 'notifications' ? 'active' : ''}`}
               onClick={() => handleSelectNav('notifications')}
-              aria-label="Notifications"
+              aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
               title="Notifications"
             >
               <Bell size={16} aria-hidden="true" />
-              <span className="notif-dot" aria-hidden="true" />
+              {unreadCount > 0 && <span className="notif-dot" aria-hidden="true" />}
             </button>
 
             <button
@@ -659,7 +789,7 @@ const Dashboard = () => {
               className={`mobile-drawer-link ${active === 'notifications' ? 'active' : ''}`}
               onClick={() => handleSelectNav('notifications')}
             >
-              Notifications
+              Notifications {unreadCount > 0 ? `(${unreadCount})` : ''}
             </button>
           </nav>
         )}
@@ -677,6 +807,13 @@ const Dashboard = () => {
             <p className="page-subtitle">{pageMeta.subtitle}</p>
           </div>
           <div className="page-header-actions">
+            <span className="sync-status-pill" title="Real-time WebSocket and periodic data synchronization">
+              <span className={`live-dot ${wsConnected ? '' : 'offline'}`} aria-hidden="true" />
+              <span>
+                {wsConnected ? 'Live Stream' : 'Syncing'}
+                {lastSyncedAt ? ` · ${lastSyncedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}` : ''}
+              </span>
+            </span>
             {(viewMode === 'ADMIN' || viewMode === 'FACULTY') && active !== 'contests' && (
               <button type="button" className="btn-secondary-action" onClick={() => navigate('/contest/1')}>
                 <Code2 size={14} aria-hidden="true" />
@@ -708,11 +845,11 @@ const Dashboard = () => {
                 <div className="active-round-info">
                   <span className="live-indicator">
                     <span className="live-dot" aria-hidden="true" />
-                    LIVE ROUND
+                    {liveContest.liveStatus === 'live' ? 'LIVE ROUND' : 'FEATURED'}
                   </span>
                   <strong>{liveContest.name}</strong>
                   <span className="active-round-meta">
-                    {liveContest.subject} · {liveContest.difficulty} · {liveContest.participants} participants
+                    {liveContest.subject} · {liveContest.difficulty} · {liveContest.windowLabel}
                   </span>
                 </div>
                 <button
@@ -732,7 +869,7 @@ const Dashboard = () => {
                   <div className="panel-header">
                     <div>
                       <h2>Contests &amp; Rounds</h2>
-                      <p>Active and upcoming coding assessments</p>
+                      <p>Active and scheduled coding assessments</p>
                     </div>
                     <button type="button" className="panel-link" onClick={() => setActive('contests')}>
                       View all <ChevronRight size={14} aria-hidden="true" />
@@ -745,29 +882,29 @@ const Dashboard = () => {
                           <th>Assessment</th>
                           <th>Track</th>
                           <th>Level</th>
-                          <th>Enrolled</th>
+                          <th>Capacity</th>
                           <th>Window</th>
                           <th aria-label="Action" />
                         </tr>
                       </thead>
                       <tbody>
-                        {contestsList.slice(0, 5).map((c) => (
+                        {normalizedContests.slice(0, 6).map((c) => (
                           <tr key={c.id}>
                             <td className="cell-strong">{c.name}</td>
                             <td><span className="pill-neutral">{c.subject}</span></td>
                             <td><span className={`pill-diff ${c.difficulty.toLowerCase()}`}>{c.difficulty}</span></td>
                             <td className="cell-mono">{c.participants.toLocaleString()}</td>
                             <td>
-                              {c.status === 'live' ? (
+                              {c.liveStatus === 'live' ? (
                                 <span className="status-live">
-                                  <span className="live-dot" aria-hidden="true" /> Live
+                                  <span className="live-dot" aria-hidden="true" /> {c.windowLabel}
                                 </span>
                               ) : (
-                                <span className="cell-muted">{c.time}</span>
+                                <span className="cell-muted cell-mono">{c.windowLabel}</span>
                               )}
                             </td>
                             <td className="cell-right">
-                              {c.status === 'live' ? (
+                              {c.liveStatus === 'live' ? (
                                 <button
                                   type="button"
                                   className="table-btn-primary"
@@ -779,9 +916,9 @@ const Dashboard = () => {
                                 <button
                                   type="button"
                                   className="table-btn-ghost"
-                                  onClick={() => setActive('contests')}
+                                  onClick={() => navigate(`/contest/${c.id}`)}
                                 >
-                                  Details
+                                  Open
                                 </button>
                               )}
                             </td>
@@ -796,14 +933,14 @@ const Dashboard = () => {
                   <div className="panel-header">
                     <div>
                       <h2>Practice Cadence</h2>
-                      <p>Submission consistency across the last 12 weeks</p>
+                      <p>Live submission timestamps over the last 12 weeks</p>
                     </div>
                     <button type="button" className="panel-link" onClick={() => setActive('submissions')}>
                       Submission log <ChevronRight size={14} aria-hidden="true" />
                     </button>
                   </div>
                   <div className="panel-body">
-                    <ActivityHeatmap submissions={submissionsList} isDark={theme === 'dark'} />
+                    <ActivityHeatmap submissions={allLiveSubmissions} isDark={theme === 'dark'} referenceMs={nowMs} />
                   </div>
                 </section>
 
@@ -812,7 +949,7 @@ const Dashboard = () => {
                     <div className="panel-header">
                       <div>
                         <h2>Account Directory</h2>
-                        <p>Role permissions for faculty and enrolled students</p>
+                        <p>Role permissions synced with Auth Service</p>
                       </div>
                     </div>
                     <div className="table-wrap">
@@ -827,26 +964,32 @@ const Dashboard = () => {
                           </tr>
                         </thead>
                         <tbody>
-                          {directoryUsers.map((u) => (
-                            <tr key={u.id}>
-                              <td className="cell-mono cell-muted">#{u.id}</td>
-                              <td className="cell-strong">{u.name}</td>
-                              <td className="cell-mono cell-muted">{u.email}</td>
-                              <td>
-                                <select
-                                  className="inline-select"
-                                  value={u.role}
-                                  aria-label={`Change role for ${u.name}`}
-                                  onChange={(e) => handleRoleUpdate(u.id, e.target.value)}
-                                >
-                                  <option value="ADMIN">ADMIN</option>
-                                  <option value="FACULTY">FACULTY</option>
-                                  <option value="STUDENT">STUDENT</option>
-                                </select>
-                              </td>
-                              <td className="cell-muted">{u.batch}</td>
+                          {directoryUsers.length > 0 ? (
+                            directoryUsers.map((u) => (
+                              <tr key={u.id}>
+                                <td className="cell-mono cell-muted">#{u.id}</td>
+                                <td className="cell-strong">{u.name}</td>
+                                <td className="cell-mono cell-muted">{u.email}</td>
+                                <td>
+                                  <select
+                                    className="inline-select"
+                                    value={u.role}
+                                    aria-label={`Change role for ${u.name}`}
+                                    onChange={(e) => handleRoleUpdate(u.id, e.target.value)}
+                                  >
+                                    <option value="ADMIN">ADMIN</option>
+                                    <option value="FACULTY">FACULTY</option>
+                                    <option value="STUDENT">STUDENT</option>
+                                  </select>
+                                </td>
+                                <td className="cell-muted">{u.batch}</td>
+                              </tr>
+                            ))
+                          ) : (
+                            <tr>
+                              <td colSpan={5} className="empty-table-cell">Loading registered accounts…</td>
                             </tr>
-                          ))}
+                          )}
                         </tbody>
                       </table>
                     </div>
@@ -859,23 +1002,29 @@ const Dashboard = () => {
                   <div className="panel-header">
                     <div>
                       <h2>Top Standings</h2>
-                      <p>Current round rankings</p>
+                      <p>Live WebSocket leaderboard</p>
                     </div>
                     <button type="button" className="panel-link" onClick={() => setActive('leaderboard')}>
                       Full board <ChevronRight size={14} aria-hidden="true" />
                     </button>
                   </div>
                   <div className="compact-list">
-                    {leaderboardList.slice(0, 5).map((entry) => (
-                      <div className="compact-rank-row" key={entry.rank}>
-                        <span className="compact-rank-num">#{entry.rank}</span>
-                        <div className="compact-rank-user">
-                          <strong>{entry.name}</strong>
-                          <span>{entry.batch}</span>
+                    {leaderboardList.length > 0 ? (
+                      leaderboardList.slice(0, 5).map((entry) => (
+                        <div className="compact-rank-row" key={entry.userId || entry.rank}>
+                          <span className="compact-rank-num">#{entry.rank}</span>
+                          <div className="compact-rank-user">
+                            <strong>{entry.name}</strong>
+                            <span>{entry.batch}</span>
+                          </div>
+                          <span className="compact-rank-score">{entry.score.toLocaleString()}</span>
                         </div>
-                        <span className="compact-rank-score">{entry.score.toLocaleString()}</span>
+                      ))
+                    ) : (
+                      <div className="panel-body cell-muted" style={{ fontSize: 12.5 }}>
+                        No scored submissions yet in Contest #1.
                       </div>
-                    ))}
+                    )}
                   </div>
                 </section>
 
@@ -883,7 +1032,7 @@ const Dashboard = () => {
                   <div className="panel-header">
                     <div>
                       <h2>Topic Mastery</h2>
-                      <p>Solved benchmark coverage</p>
+                      <p>Live solved problem progression</p>
                     </div>
                     <button type="button" className="panel-link" onClick={() => setActive('skills')}>
                       Radar <ChevronRight size={14} aria-hidden="true" />
@@ -912,23 +1061,29 @@ const Dashboard = () => {
                 <section className="panel">
                   <div className="panel-header">
                     <div>
-                      <h2>Recent Activity</h2>
-                      <p>Latest contest &amp; evaluation updates</p>
+                      <h2>Live Activity Feed</h2>
+                      <p>Real-time submissions &amp; contest events</p>
                     </div>
                     <button type="button" className="panel-link" onClick={() => setActive('notifications')}>
                       Inbox <ChevronRight size={14} aria-hidden="true" />
                     </button>
                   </div>
                   <div className="panel-body timeline-list">
-                    {liveActivity.slice(0, 4).map((a, idx) => (
-                      <div className="timeline-row" key={idx}>
-                        <span className={`timeline-dot ${a.type}`} aria-hidden="true" />
-                        <div>
-                          <div className="timeline-text">{a.text}</div>
-                          <div className="timeline-time">{a.time}</div>
+                    {liveActivity.length > 0 ? (
+                      liveActivity.slice(0, 5).map((a, idx) => (
+                        <div className="timeline-row" key={idx}>
+                          <span className={`timeline-dot ${a.type}`} aria-hidden="true" />
+                          <div>
+                            <div className="timeline-text">{a.text}</div>
+                            <div className="timeline-time">{a.time}</div>
+                          </div>
                         </div>
+                      ))
+                    ) : (
+                      <div className="cell-muted" style={{ fontSize: 12.5 }}>
+                        Waiting for live submission or contest events…
                       </div>
-                    ))}
+                    )}
                   </div>
                 </section>
               </aside>
@@ -941,7 +1096,7 @@ const Dashboard = () => {
             <div className="panel-header">
               <div>
                 <h2>All Assessments</h2>
-                <p>Filter by round status or launch the interactive coding workspace</p>
+                <p>Live contests and countdowns synced with Contest Service</p>
               </div>
               <div className="panel-actions-row">
                 {(viewMode === 'FACULTY' || viewMode === 'ADMIN') && (
@@ -949,7 +1104,7 @@ const Dashboard = () => {
                     <Plus size={14} aria-hidden="true" /> Create contest
                   </button>
                 )}
-                <button type="button" className="btn-emerald-action" onClick={() => navigate('/contest/1')}>
+                <button type="button" className="btn-emerald-action" onClick={() => navigate(`/contest/${liveContest?.id || 1}`)}>
                   <Play size={13} aria-hidden="true" /> Enter live round
                 </button>
               </div>
@@ -975,7 +1130,7 @@ const Dashboard = () => {
                     <th>Contest</th>
                     <th>Track</th>
                     <th>Difficulty</th>
-                    <th>Participants</th>
+                    <th>Capacity</th>
                     <th>Schedule</th>
                     <th aria-label="Action" />
                   </tr>
@@ -988,20 +1143,20 @@ const Dashboard = () => {
                       <td><span className={`pill-diff ${c.difficulty.toLowerCase()}`}>{c.difficulty}</span></td>
                       <td className="cell-mono">{c.participants.toLocaleString()}</td>
                       <td>
-                        {c.status === 'live' ? (
+                        {c.liveStatus === 'live' ? (
                           <span className="status-live">
-                            <span className="live-dot" aria-hidden="true" /> Live now
+                            <span className="live-dot" aria-hidden="true" /> {c.windowLabel}
                           </span>
                         ) : (
-                          <span className="cell-muted">{c.time}</span>
+                          <span className="cell-muted cell-mono">{c.windowLabel}</span>
                         )}
                       </td>
                       <td className="cell-right">
-                        {c.status === 'live' ? (
+                        {c.liveStatus === 'live' ? (
                           <button type="button" className="table-btn-primary" onClick={() => navigate(`/contest/${c.id}`)}>
                             {viewMode === 'STUDENT' ? 'Enter' : 'Inspect'}
                           </button>
-                        ) : c.status === 'upcoming' ? (
+                        ) : c.liveStatus === 'upcoming' ? (
                           <button type="button" className="table-btn-ghost" onClick={() => navigate(`/contest/${c.id}`)}>
                             {viewMode === 'STUDENT' ? 'Preview' : 'Manage'}
                           </button>
@@ -1024,7 +1179,7 @@ const Dashboard = () => {
             <div className="panel-header">
               <div>
                 <h2>Problemset</h2>
-                <p>Practice problems executable in Java 21, Python 3.12, C++ 20, and Node.js</p>
+                <p>Live problem catalog backed by PostgreSQL and executed in the multi-language sandbox</p>
               </div>
               <div className="panel-actions-row">
                 <select
@@ -1060,7 +1215,7 @@ const Dashboard = () => {
                       <td className="cell-mono cell-muted">{prob.id}</td>
                       <td className="cell-strong">{prob.title}</td>
                       <td><span className="pill-neutral">{prob.category}</span></td>
-                      <td><span className={`pill-diff ${prob.difficulty.toLowerCase()}`}>{prob.difficulty}</span></td>
+                      <td><span className={`pill-diff ${(prob.difficulty || 'medium').toLowerCase()}`}>{prob.difficulty}</span></td>
                       <td className="cell-mono">{prob.points}</td>
                       <td className="cell-mono cell-muted">{prob.acceptance}</td>
                       <td className="cell-right">
@@ -1078,25 +1233,27 @@ const Dashboard = () => {
 
         {active === 'leaderboard' && (
           <div className="standings-stack">
-            <section className="metric-strip" aria-label="Top three standings">
-              {[0, 1, 2].map((idx) => {
-                const p = leaderboardList[idx];
-                if (!p) return null;
-                return (
-                  <div className="metric-cell" key={p.rank}>
-                    <span className="metric-label">Rank #{p.rank} · {p.batch}</span>
-                    <span className="metric-value" style={{ fontSize: 20 }}>{p.name}</span>
-                    <span className="metric-note">{p.score.toLocaleString()} pts</span>
-                  </div>
-                );
-              })}
-            </section>
+            {leaderboardList.length > 0 && (
+              <section className="metric-strip" aria-label="Top three standings">
+                {[0, 1, 2].map((idx) => {
+                  const p = leaderboardList[idx];
+                  if (!p) return null;
+                  return (
+                    <div className="metric-cell" key={p.userId || p.rank}>
+                      <span className="metric-label">Rank #{p.rank} · {p.batch}</span>
+                      <span className="metric-value" style={{ fontSize: 20 }}>{p.name}</span>
+                      <span className="metric-note">{p.score.toLocaleString()} pts</span>
+                    </div>
+                  );
+                })}
+              </section>
+            )}
 
             <section className="panel">
               <div className="panel-header">
                 <div>
                   <h2>Cohort Standings</h2>
-                  <p>Real-time contest ranking</p>
+                  <p>{wsConnected ? 'Live STOMP WebSocket connected' : 'Syncing standings from Redis…'}</p>
                 </div>
                 <button type="button" className="btn-emerald-action" onClick={() => navigate('/contest/1')}>
                   <Play size={13} aria-hidden="true" /> Compete now
@@ -1110,31 +1267,38 @@ const Dashboard = () => {
                       <th>Participant</th>
                       <th>Cohort</th>
                       <th>Score</th>
-                      <th>Trend</th>
+                      <th>Status</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {leaderboardList.map((entry) => (
-                      <tr key={entry.rank} className={entry.name === userName ? 'row-highlight' : ''}>
-                        <td className="cell-mono cell-strong">#{entry.rank}</td>
-                        <td>
-                          <div className="user-cell">
-                            <span className="user-avatar small" aria-hidden="true">
-                              {entry.name.split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2)}
-                            </span>
-                            <span className="cell-strong">{entry.name}</span>
-                            {entry.name === userName && <span className="pill-accepted">YOU</span>}
-                          </div>
-                        </td>
-                        <td className="cell-muted">{entry.batch}</td>
-                        <td className="cell-mono status-ac">{entry.score.toLocaleString()} pts</td>
-                        <td>
-                          <span className={entry.trend === 'up' ? 'status-ac' : 'status-wa'}>
-                            {entry.trend === 'up' ? '▲ Up' : '▼ Down'}
-                          </span>
+                    {leaderboardList.length > 0 ? (
+                      leaderboardList.map((entry) => {
+                        const isMe = user?.id && Number(entry.userId) === Number(user.id);
+                        return (
+                          <tr key={entry.userId || entry.rank} className={isMe ? 'row-highlight' : ''}>
+                            <td className="cell-mono cell-strong">#{entry.rank}</td>
+                            <td>
+                              <div className="user-cell">
+                                <span className="user-avatar small" aria-hidden="true">
+                                  {entry.name.split(' ').map((w) => w[0]).join('').toUpperCase().slice(0, 2)}
+                                </span>
+                                <span className="cell-strong">{entry.name}</span>
+                                {isMe && <span className="pill-accepted">YOU</span>}
+                              </div>
+                            </td>
+                            <td className="cell-muted">{entry.batch}</td>
+                            <td className="cell-mono status-ac">{entry.score.toLocaleString()} pts</td>
+                            <td><span className="status-ac">▲ Live</span></td>
+                          </tr>
+                        );
+                      })
+                    ) : (
+                      <tr>
+                        <td colSpan={5} className="empty-table-cell">
+                          No scored submissions yet. Submit an accepted solution to claim Rank #1.
                         </td>
                       </tr>
-                    ))}
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -1161,7 +1325,7 @@ const Dashboard = () => {
                 <div className="panel-header">
                   <div>
                     <h2>Track Breakdown</h2>
-                    <p>Solved questions by subject module</p>
+                    <p>Solved questions incremented live on accepted submissions</p>
                   </div>
                 </div>
                 <div className="panel-body track-cards-grid">
@@ -1234,23 +1398,23 @@ const Dashboard = () => {
             <section className="metric-strip" aria-label="Platform telemetry">
               <div className="metric-cell">
                 <span className="metric-label">Total Contests</span>
-                <span className="metric-value">{analyticsData?.totalContests || contestsList.length}</span>
-                <span className="metric-note">Database records</span>
+                <span className="metric-value">{analyticsData?.totalContests ?? normalizedContests.length}</span>
+                <span className="metric-note">PostgreSQL count</span>
               </div>
               <div className="metric-cell">
-                <span className="metric-label">Enrolled Candidates</span>
-                <span className="metric-value">{analyticsData?.totalStudents || 342}</span>
-                <span className="metric-note">Current term</span>
+                <span className="metric-label">Tracked Submissions</span>
+                <span className="metric-value">{analyticsData?.totalSubmissions ?? cohortSubmissions.length}</span>
+                <span className="metric-note">Live evaluated runs</span>
               </div>
               <div className="metric-cell">
                 <span className="metric-label">Average Score</span>
-                <span className="metric-value">{analyticsData?.averagePlatformScore ? Math.round(analyticsData.averagePlatformScore) : 74} pts</span>
-                <span className="metric-note">Across rounds</span>
+                <span className="metric-value">{analyticsData?.averagePlatformScore ? Math.round(analyticsData.averagePlatformScore) : 0} pts</span>
+                <span className="metric-note">Live platform mean</span>
               </div>
               <div className="metric-cell">
                 <span className="metric-label">Healthy Services</span>
                 <span className="metric-value">{onlineServiceCount}/8</span>
-                <span className="metric-note">Gateway probes</span>
+                <span className="metric-note">10s live probes</span>
               </div>
             </section>
 
@@ -1298,14 +1462,14 @@ const Dashboard = () => {
                 <div className="panel-header">
                   <div>
                     <h2>Analytics Feed</h2>
-                    <p>Raw JSON from /api/analytics/dashboard</p>
+                    <p>Live JSON from /api/analytics/dashboard</p>
                   </div>
                 </div>
                 <div className="panel-body">
                   <pre className="telemetry-pre">
                     {analyticsData
                       ? JSON.stringify(analyticsData, null, 2)
-                      : 'Analytics aggregator ready. Submit code in a contest to populate live cohort counters.'}
+                      : 'Fetching live telemetry from /api/analytics/dashboard…'}
                   </pre>
                 </div>
               </section>
@@ -1318,7 +1482,7 @@ const Dashboard = () => {
             <div className="panel-header">
               <div>
                 <h2>{viewMode === 'STUDENT' ? 'My Submissions' : 'Cohort Submission Audit'}</h2>
-                <p>Recorded runs with judge verdict, runtime score, and timestamp</p>
+                <p>Live stream of evaluated submissions from PostgreSQL</p>
               </div>
               <button type="button" className="btn-emerald-action" onClick={() => navigate('/contest/1')}>
                 <Plus size={14} aria-hidden="true" /> New submission
@@ -1338,55 +1502,47 @@ const Dashboard = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {viewMode === 'FACULTY' || viewMode === 'ADMIN' ? (
-                    cohortSubmissions.map((sub) => (
-                      <tr key={sub.id}>
-                        <td className="cell-mono cell-muted">#{sub.id}</td>
-                        <td className="cell-strong">{sub.studentName}</td>
-                        <td>{sub.problem}</td>
-                        <td><span className="pill-neutral">{sub.language}</span></td>
-                        <td>
-                          <span
-                            className={`verdict-chip ${
-                              sub.status === 'EVALUATED' || sub.status === 'ACCEPTED'
-                                ? 'ac'
-                                : sub.status === 'WRONG_ANSWER'
-                                ? 'wa'
-                                : 'pending'
-                            }`}
-                          >
-                            {(sub.status === 'EVALUATED' || sub.status === 'ACCEPTED') && <CheckCircle2 size={12} aria-hidden="true" />}
-                            {sub.status === 'WRONG_ANSWER' && <XCircle size={12} aria-hidden="true" />}
-                            {sub.status !== 'EVALUATED' && sub.status !== 'ACCEPTED' && sub.status !== 'WRONG_ANSWER' && <Clock size={12} aria-hidden="true" />}
-                            {sub.status === 'EVALUATED' ? 'ACCEPTED' : sub.status.replace(/_/g, ' ')}
-                          </span>
-                        </td>
-                        <td className={`cell-mono ${sub.score >= 80 ? 'status-ac' : 'status-wa'}`}>{sub.score}</td>
-                        <td className="cell-mono cell-muted">
-                          {new Date(sub.submittedAt).toLocaleDateString()} {new Date(sub.submittedAt).toLocaleTimeString()}
-                        </td>
-                      </tr>
-                    ))
-                  ) : submissionsList.length > 0 ? (
-                    submissionsList.map((sub) => (
-                      <tr key={sub.id}>
-                        <td className="cell-mono cell-muted">#{sub.id}</td>
-                        <td className="cell-strong">Problem #{sub.problemId}</td>
-                        <td><span className="pill-neutral">{sub.language}</span></td>
-                        <td>
-                          <span className={`verdict-chip ${sub.status === 'EVALUATED' ? 'ac' : 'pending'}`}>
-                            {sub.verdict || (sub.status === 'EVALUATED' ? 'ACCEPTED' : sub.status)}
-                          </span>
-                        </td>
-                        <td className="cell-mono status-ac">{sub.score ?? 100}</td>
-                        <td className="cell-mono cell-muted">
-                          {new Date(sub.submittedAt).toLocaleDateString()} {new Date(sub.submittedAt).toLocaleTimeString()}
-                        </td>
-                      </tr>
-                    ))
+                  {(viewMode === 'FACULTY' || viewMode === 'ADMIN' ? cohortSubmissions : submissionsList).length > 0 ? (
+                    (viewMode === 'FACULTY' || viewMode === 'ADMIN' ? cohortSubmissions : submissionsList)
+                      .slice()
+                      .sort((a, b) => new Date(b.submittedAt || 0) - new Date(a.submittedAt || 0))
+                      .map((sub) => {
+                        const verdict = (sub.verdict || sub.status || 'PENDING').toUpperCase();
+                        const isAc = verdict === 'ACCEPTED' || verdict === 'EVALUATED';
+                        const isFail = verdict.includes('WRONG') || verdict.includes('ERROR') || verdict.includes('EXCEEDED');
+                        const probTitle =
+                          problemsList.find((p) => Number(p.id) === Number(sub.problemId))?.title ||
+                          `Problem #${sub.problemId}`;
+                        return (
+                          <tr key={sub.id}>
+                            <td className="cell-mono cell-muted">#{sub.id}</td>
+                            {(viewMode === 'FACULTY' || viewMode === 'ADMIN') && (
+                              <td className="cell-strong">{resolveUserName(sub.userId)}</td>
+                            )}
+                            <td className="cell-strong">{probTitle}</td>
+                            <td><span className="pill-neutral">{sub.language || 'JAVA'}</span></td>
+                            <td>
+                              <span className={`verdict-chip ${isAc ? 'ac' : isFail ? 'wa' : 'pending'}`}>
+                                {isAc && <CheckCircle2 size={12} aria-hidden="true" />}
+                                {isFail && <XCircle size={12} aria-hidden="true" />}
+                                {!isAc && !isFail && <Clock size={12} aria-hidden="true" />}
+                                {verdict === 'EVALUATED' ? 'ACCEPTED' : verdict.replace(/_/g, ' ')}
+                              </span>
+                            </td>
+                            <td className={`cell-mono ${(sub.score ?? 0) >= 80 ? 'status-ac' : 'status-wa'}`}>
+                              {sub.score ?? 0}
+                            </td>
+                            <td className="cell-mono cell-muted">
+                              {sub.submittedAt
+                                ? `${new Date(sub.submittedAt).toLocaleDateString()} ${new Date(sub.submittedAt).toLocaleTimeString()}`
+                                : '—'}
+                            </td>
+                          </tr>
+                        );
+                      })
                   ) : (
                     <tr>
-                      <td colSpan={6} className="empty-table-cell">
+                      <td colSpan={viewMode === 'STUDENT' ? 6 : 7} className="empty-table-cell">
                         No submissions recorded yet. Open a problem to run and submit code.
                       </td>
                     </tr>
@@ -1402,41 +1558,30 @@ const Dashboard = () => {
             <div className="panel-header">
               <div>
                 <h2>Inbox &amp; Alerts</h2>
-                <p>Course announcements and contest activity</p>
+                <p>Real-time contest events and notification broadcasts</p>
               </div>
+              {unreadCount > 0 && (
+                <button type="button" className="btn-secondary-action" onClick={handleMarkAllRead}>
+                  Mark all read ({unreadCount})
+                </button>
+              )}
             </div>
             <div className="panel-body timeline-list">
-              {notificationsList.length > 0
-                ? notificationsList.map((notif) => (
-                    <div className="timeline-row" key={notif.id}>
-                      <span
-                        className={`timeline-dot ${
-                          notif.type?.includes('STARTED')
-                            ? 'green'
-                            : notif.type?.includes('ENDED')
-                            ? 'orange'
-                            : 'blue'
-                        }`}
-                        aria-hidden="true"
-                      />
-                      <div>
-                        <div className="cell-strong">{notif.title}</div>
-                        <div className="timeline-text">{notif.message}</div>
-                        <div className="timeline-time">
-                          {new Date(notif.createdAt).toLocaleDateString()} {new Date(notif.createdAt).toLocaleTimeString()}
-                        </div>
-                      </div>
+              {liveActivity.length > 0 ? (
+                liveActivity.map((a, i) => (
+                  <div className="timeline-row" key={i}>
+                    <span className={`timeline-dot ${a.type}`} aria-hidden="true" />
+                    <div>
+                      <div className="timeline-text">{a.text}</div>
+                      <div className="timeline-time">{a.time}</div>
                     </div>
-                  ))
-                : DEFAULT_ACTIVITY.map((a, i) => (
-                    <div className="timeline-row" key={i}>
-                      <span className={`timeline-dot ${a.type}`} aria-hidden="true" />
-                      <div>
-                        <div className="timeline-text">{a.text}</div>
-                        <div className="timeline-time">{a.time}</div>
-                      </div>
-                    </div>
-                  ))}
+                  </div>
+                ))
+              ) : (
+                <div className="cell-muted" style={{ fontSize: 13 }}>
+                  No notifications yet. Events appear automatically when contests start or submissions finish grading.
+                </div>
+              )}
             </div>
           </section>
         )}

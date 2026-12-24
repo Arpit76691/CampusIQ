@@ -4,6 +4,7 @@ export const WSContext = createContext({
   connected: false,
   subscribe: () => () => {},
   subscribeToLeaderboard: () => () => {},
+  subscribeToEvents: () => () => {},
 });
 
 export function useWS() {

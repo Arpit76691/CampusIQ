@@ -69,6 +69,11 @@ public class ContestController {
         return ResponseEntity.status(HttpStatus.CREATED).body(problem);
     }
 
+    @GetMapping("/problems")
+    public ResponseEntity<List<Problem>> getAllProblems() {
+        return ResponseEntity.ok(contestService.getAllProblems());
+    }
+
     @GetMapping("/{id}/problems")
     public ResponseEntity<List<Problem>> getProblems(@PathVariable Long id) {
         List<Problem> problems = contestService.getProblems(id);

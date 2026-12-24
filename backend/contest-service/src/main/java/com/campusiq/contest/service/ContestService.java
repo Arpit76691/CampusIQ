@@ -30,6 +30,14 @@ public class ContestService {
 
     @Transactional
     public ContestResponse createContest(ContestRequest request, Long createdBy) {
+        LocalDateTime now = LocalDateTime.now();
+        ContestStatus initialStatus = ContestStatus.UPCOMING;
+        if (request.getEndTime() != null && request.getEndTime().isBefore(now)) {
+            initialStatus = ContestStatus.ENDED;
+        } else if (request.getStartTime() != null && !request.getStartTime().isAfter(now)) {
+            initialStatus = ContestStatus.LIVE;
+        }
+
         Contest contest = Contest.builder()
                 .title(request.getTitle())
                 .description(request.getDescription())
@@ -39,9 +47,23 @@ public class ContestService {
                 .endTime(request.getEndTime())
                 .maxParticipants(request.getMaxParticipants())
                 .createdBy(createdBy)
-                .status(ContestStatus.UPCOMING)
+                .status(initialStatus)
                 .build();
         Contest saved = contestRepository.save(contest);
+
+        if (initialStatus == ContestStatus.LIVE) {
+            try {
+                contestEventProducer.sendContestStarted(ContestEvent.builder()
+                        .contestId(saved.getId())
+                        .title(saved.getTitle())
+                        .subject(saved.getSubject())
+                        .eventType("STARTED")
+                        .timestamp(now)
+                        .build());
+            } catch (Exception e) {
+                log.error("Failed to publish contest.started event on create for contestId={}: {}", saved.getId(), e.getMessage());
+            }
+        }
         return toResponse(saved);
     }
 
@@ -106,6 +128,10 @@ public class ContestService {
             throw new ContestNotFoundException(contestId);
         }
         return problemRepository.findByContestId(contestId);
+    }
+
+    public List<Problem> getAllProblems() {
+        return problemRepository.findAll();
     }
 
     @Transactional
