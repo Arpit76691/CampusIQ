@@ -23,12 +23,16 @@ import {
   Globe,
   Cloud,
   Cpu,
+  Eye,
+  AlertTriangle,
 } from 'lucide-react';
 import { AuthContext } from '../context/authStore';
 import { useTheme } from '../context/themeStore';
 import { useWS } from '../context/wsStore';
 import BrandMark from './BrandMark';
 import CreateContestModal from './CreateContestModal';
+import AddProblemModal from './AddProblemModal';
+import SubmissionInspectorModal from './SubmissionInspectorModal';
 import SkillRadar from './SkillRadar';
 import ActivityHeatmap from './ActivityHeatmap';
 import { PROBLEM_BANK } from './solver/problemBankData';
@@ -128,10 +132,13 @@ const Dashboard = () => {
   const initialRole = user?.role?.toUpperCase() || 'FACULTY';
   const [viewMode, setViewMode] = useState(initialRole);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [addProblemContest, setAddProblemContest] = useState(null);
+  const [inspectedSubmission, setInspectedSubmission] = useState(null);
 
   const [analyticsData, setAnalyticsData] = useState(null);
   const [submissionsList, setSubmissionsList] = useState([]);
   const [cohortSubmissions, setCohortSubmissions] = useState([]);
+  const [similarityMatches, setSimilarityMatches] = useState([]);
   const [notificationsList, setNotificationsList] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [realtimeEvents, setRealtimeEvents] = useState([]);
@@ -189,6 +196,9 @@ const Dashboard = () => {
       user?.role === 'ADMIN' || user?.role === 'FACULTY'
         ? axios.get(`${apiBase}/auth/users`, { headers: authHeaders })
         : Promise.resolve({ data: [] }),
+      user?.role === 'ADMIN' || user?.role === 'FACULTY'
+        ? axios.get(`${apiBase}/submissions/contest/1/similarity`, { headers: authHeaders })
+        : Promise.resolve({ data: [] }),
     ]);
 
     const [
@@ -202,6 +212,7 @@ const Dashboard = () => {
       lbRes,
       healthRes,
       usersRes,
+      similarityRes,
     ] = reqs;
 
     if (contestsRes.status === 'fulfilled' && Array.isArray(contestsRes.value.data) && contestsRes.value.data.length > 0) {
@@ -289,6 +300,10 @@ const Dashboard = () => {
       );
     }
 
+    if (similarityRes.status === 'fulfilled' && Array.isArray(similarityRes.value.data)) {
+      setSimilarityMatches(similarityRes.value.data);
+    }
+
     setLastSyncedAt(new Date());
   }, [token, user?.id, user?.role]);
 
@@ -349,6 +364,10 @@ const Dashboard = () => {
     };
     setContestsList((prev) => [mapped, ...prev]);
     setActive('contests');
+    syncAllData();
+  };
+
+  const handleProblemAdded = () => {
     syncAllData();
   };
 
@@ -1152,19 +1171,31 @@ const Dashboard = () => {
                         )}
                       </td>
                       <td className="cell-right">
-                        {c.liveStatus === 'live' ? (
-                          <button type="button" className="table-btn-primary" onClick={() => navigate(`/contest/${c.id}`)}>
-                            {viewMode === 'STUDENT' ? 'Enter' : 'Inspect'}
-                          </button>
-                        ) : c.liveStatus === 'upcoming' ? (
-                          <button type="button" className="table-btn-ghost" onClick={() => navigate(`/contest/${c.id}`)}>
-                            {viewMode === 'STUDENT' ? 'Preview' : 'Manage'}
-                          </button>
-                        ) : (
-                          <button type="button" className="table-btn-ghost" onClick={() => setActive('leaderboard')}>
-                            Results
-                          </button>
-                        )}
+                        <div className="table-actions-inline">
+                          {(viewMode === 'FACULTY' || viewMode === 'ADMIN') && (
+                            <button
+                              type="button"
+                              className="table-btn-ghost"
+                              onClick={() => setAddProblemContest(c)}
+                              title={`Add problem to ${c.name}`}
+                            >
+                              + Problem
+                            </button>
+                          )}
+                          {c.liveStatus === 'live' ? (
+                            <button type="button" className="table-btn-primary" onClick={() => navigate(`/contest/${c.id}`)}>
+                              {viewMode === 'STUDENT' ? 'Enter' : 'Inspect'}
+                            </button>
+                          ) : c.liveStatus === 'upcoming' ? (
+                            <button type="button" className="table-btn-ghost" onClick={() => navigate(`/contest/${c.id}`)}>
+                              {viewMode === 'STUDENT' ? 'Preview' : 'Manage'}
+                            </button>
+                          ) : (
+                            <button type="button" className="table-btn-ghost" onClick={() => setActive('leaderboard')}>
+                              Results
+                            </button>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -1478,79 +1509,177 @@ const Dashboard = () => {
         )}
 
         {active === 'submissions' && (
-          <section className="panel">
-            <div className="panel-header">
-              <div>
-                <h2>{viewMode === 'STUDENT' ? 'My Submissions' : 'Cohort Submission Audit'}</h2>
-                <p>Live stream of evaluated submissions from PostgreSQL</p>
+          <div className="standings-stack">
+            <section className="panel">
+              <div className="panel-header">
+                <div>
+                  <h2>{viewMode === 'STUDENT' ? 'My Submissions' : 'Cohort Submission Audit'}</h2>
+                  <p>Live stream of evaluated submissions from PostgreSQL — click any row to inspect code &amp; diagnostics</p>
+                </div>
+                <button type="button" className="btn-emerald-action" onClick={() => navigate('/contest/1')}>
+                  <Plus size={14} aria-hidden="true" /> New submission
+                </button>
               </div>
-              <button type="button" className="btn-emerald-action" onClick={() => navigate('/contest/1')}>
-                <Plus size={14} aria-hidden="true" /> New submission
-              </button>
-            </div>
-            <div className="table-wrap">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>ID</th>
-                    {(viewMode === 'FACULTY' || viewMode === 'ADMIN') && <th>Candidate</th>}
-                    <th>Problem</th>
-                    <th>Language</th>
-                    <th>Verdict</th>
-                    <th>Score</th>
-                    <th>Submitted</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(viewMode === 'FACULTY' || viewMode === 'ADMIN' ? cohortSubmissions : submissionsList).length > 0 ? (
-                    (viewMode === 'FACULTY' || viewMode === 'ADMIN' ? cohortSubmissions : submissionsList)
-                      .slice()
-                      .sort((a, b) => new Date(b.submittedAt || 0) - new Date(a.submittedAt || 0))
-                      .map((sub) => {
-                        const verdict = (sub.verdict || sub.status || 'PENDING').toUpperCase();
-                        const isAc = verdict === 'ACCEPTED' || verdict === 'EVALUATED';
-                        const isFail = verdict.includes('WRONG') || verdict.includes('ERROR') || verdict.includes('EXCEEDED');
-                        const probTitle =
-                          problemsList.find((p) => Number(p.id) === Number(sub.problemId))?.title ||
-                          `Problem #${sub.problemId}`;
-                        return (
-                          <tr key={sub.id}>
-                            <td className="cell-mono cell-muted">#{sub.id}</td>
-                            {(viewMode === 'FACULTY' || viewMode === 'ADMIN') && (
-                              <td className="cell-strong">{resolveUserName(sub.userId)}</td>
-                            )}
-                            <td className="cell-strong">{probTitle}</td>
-                            <td><span className="pill-neutral">{sub.language || 'JAVA'}</span></td>
-                            <td>
-                              <span className={`verdict-chip ${isAc ? 'ac' : isFail ? 'wa' : 'pending'}`}>
-                                {isAc && <CheckCircle2 size={12} aria-hidden="true" />}
-                                {isFail && <XCircle size={12} aria-hidden="true" />}
-                                {!isAc && !isFail && <Clock size={12} aria-hidden="true" />}
-                                {verdict === 'EVALUATED' ? 'ACCEPTED' : verdict.replace(/_/g, ' ')}
-                              </span>
-                            </td>
-                            <td className={`cell-mono ${(sub.score ?? 0) >= 80 ? 'status-ac' : 'status-wa'}`}>
-                              {sub.score ?? 0}
-                            </td>
-                            <td className="cell-mono cell-muted">
-                              {sub.submittedAt
-                                ? `${new Date(sub.submittedAt).toLocaleDateString()} ${new Date(sub.submittedAt).toLocaleTimeString()}`
-                                : '—'}
-                            </td>
-                          </tr>
-                        );
-                      })
-                  ) : (
+              <div className="table-wrap">
+                <table className="data-table">
+                  <thead>
                     <tr>
-                      <td colSpan={viewMode === 'STUDENT' ? 6 : 7} className="empty-table-cell">
-                        No submissions recorded yet. Open a problem to run and submit code.
-                      </td>
+                      <th>ID</th>
+                      {(viewMode === 'FACULTY' || viewMode === 'ADMIN') && <th>Candidate</th>}
+                      <th>Problem</th>
+                      <th>Language</th>
+                      <th>Verdict</th>
+                      <th>Score</th>
+                      <th>Submitted</th>
+                      <th aria-label="Inspect" />
                     </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </section>
+                  </thead>
+                  <tbody>
+                    {(viewMode === 'FACULTY' || viewMode === 'ADMIN' ? cohortSubmissions : submissionsList).length > 0 ? (
+                      (viewMode === 'FACULTY' || viewMode === 'ADMIN' ? cohortSubmissions : submissionsList)
+                        .slice()
+                        .sort((a, b) => new Date(b.submittedAt || 0) - new Date(a.submittedAt || 0))
+                        .map((sub) => {
+                          const verdict = (sub.verdict || sub.status || 'PENDING').toUpperCase();
+                          const isAc = verdict === 'ACCEPTED' || verdict === 'EVALUATED';
+                          const isFail = verdict.includes('WRONG') || verdict.includes('ERROR') || verdict.includes('EXCEEDED');
+                          const probTitle =
+                            problemsList.find((p) => Number(p.id) === Number(sub.problemId))?.title ||
+                            `Problem #${sub.problemId}`;
+                          return (
+                            <tr
+                              key={sub.id}
+                              className="clickable-row"
+                              onClick={() => setInspectedSubmission(sub)}
+                            >
+                              <td className="cell-mono cell-muted">#{sub.id}</td>
+                              {(viewMode === 'FACULTY' || viewMode === 'ADMIN') && (
+                                <td className="cell-strong">{resolveUserName(sub.userId)}</td>
+                              )}
+                              <td className="cell-strong">{probTitle}</td>
+                              <td><span className="pill-neutral">{sub.language || 'JAVA'}</span></td>
+                              <td>
+                                <span className={`verdict-chip ${isAc ? 'ac' : isFail ? 'wa' : 'pending'}`}>
+                                  {isAc && <CheckCircle2 size={12} aria-hidden="true" />}
+                                  {isFail && <XCircle size={12} aria-hidden="true" />}
+                                  {!isAc && !isFail && <Clock size={12} aria-hidden="true" />}
+                                  {verdict === 'EVALUATED' ? 'ACCEPTED' : verdict.replace(/_/g, ' ')}
+                                </span>
+                              </td>
+                              <td className={`cell-mono ${(sub.score ?? 0) >= 80 ? 'status-ac' : 'status-wa'}`}>
+                                {sub.score ?? 0}
+                              </td>
+                              <td className="cell-mono cell-muted">
+                                {sub.submittedAt
+                                  ? `${new Date(sub.submittedAt).toLocaleDateString()} ${new Date(sub.submittedAt).toLocaleTimeString()}`
+                                  : '—'}
+                              </td>
+                              <td className="cell-right">
+                                <button
+                                  type="button"
+                                  className="table-btn-ghost"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setInspectedSubmission(sub);
+                                  }}
+                                >
+                                  <Eye size={13} aria-hidden="true" /> Inspect
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })
+                    ) : (
+                      <tr>
+                        <td colSpan={viewMode === 'STUDENT' ? 7 : 8} className="empty-table-cell">
+                          No submissions recorded yet. Open a problem to run and submit code.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            {(viewMode === 'FACULTY' || viewMode === 'ADMIN') && (
+              <section className="panel">
+                <div className="panel-header">
+                  <div>
+                    <h2>Code Similarity Audit</h2>
+                    <p>Token-normalized 3-shingle Jaccard overlap across distinct candidates (&ge; 40% shown, &ge; 75% flagged)</p>
+                  </div>
+                  <span className="pill-neutral">{similarityMatches.length} pairs</span>
+                </div>
+                <div className="table-wrap">
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>Problem</th>
+                        <th>Candidate A</th>
+                        <th>Candidate B</th>
+                        <th>Language</th>
+                        <th>Overlap</th>
+                        <th aria-label="Compare" />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {similarityMatches.length > 0 ? (
+                        similarityMatches.map((m) => {
+                          const probTitle =
+                            problemsList.find((p) => Number(p.id) === Number(m.problemId))?.title ||
+                            `Problem #${m.problemId}`;
+                          const subA = cohortSubmissions.find((s) => Number(s.id) === Number(m.submissionAId));
+                          const subB = cohortSubmissions.find((s) => Number(s.id) === Number(m.submissionBId));
+                          return (
+                            <tr key={`${m.submissionAId}-${m.submissionBId}`}>
+                              <td className="cell-strong">{probTitle}</td>
+                              <td>{resolveUserName(m.userAId)}</td>
+                              <td>{resolveUserName(m.userBId)}</td>
+                              <td><span className="pill-neutral">{m.language || 'JAVA'}</span></td>
+                              <td>
+                                <span className={`verdict-chip ${m.flagged ? 'wa' : 'pending'}`}>
+                                  {m.flagged && <AlertTriangle size={12} aria-hidden="true" />}
+                                  {m.similarityPercent}%
+                                </span>
+                              </td>
+                              <td className="cell-right">
+                                <div className="table-actions-inline">
+                                  {subA && (
+                                    <button
+                                      type="button"
+                                      className="table-btn-ghost"
+                                      onClick={() => setInspectedSubmission(subA)}
+                                    >
+                                      View #{m.submissionAId}
+                                    </button>
+                                  )}
+                                  {subB && (
+                                    <button
+                                      type="button"
+                                      className="table-btn-ghost"
+                                      onClick={() => setInspectedSubmission(subB)}
+                                    >
+                                      View #{m.submissionBId}
+                                    </button>
+                                  )}
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })
+                      ) : (
+                        <tr>
+                          <td colSpan={6} className="empty-table-cell">
+                            No cross-candidate code pairs above the 40% similarity threshold.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            )}
+          </div>
         )}
 
         {active === 'notifications' && (
@@ -1592,6 +1721,26 @@ const Dashboard = () => {
         onClose={() => setIsCreateModalOpen(false)}
         token={token}
         onContestCreated={handleContestCreated}
+      />
+
+      <AddProblemModal
+        isOpen={Boolean(addProblemContest)}
+        contest={addProblemContest}
+        onClose={() => setAddProblemContest(null)}
+        token={token}
+        onProblemAdded={handleProblemAdded}
+      />
+
+      <SubmissionInspectorModal
+        submission={inspectedSubmission}
+        candidateName={inspectedSubmission ? resolveUserName(inspectedSubmission.userId) : ''}
+        problemTitle={
+          inspectedSubmission
+            ? problemsList.find((p) => Number(p.id) === Number(inspectedSubmission.problemId))?.title ||
+              `Problem #${inspectedSubmission.problemId}`
+            : ''
+        }
+        onClose={() => setInspectedSubmission(null)}
       />
     </div>
   );

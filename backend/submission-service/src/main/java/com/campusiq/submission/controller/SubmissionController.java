@@ -1,7 +1,9 @@
 package com.campusiq.submission.controller;
 
+import com.campusiq.submission.dto.SimilarityMatch;
 import com.campusiq.submission.dto.SubmissionRequest;
 import com.campusiq.submission.dto.SubmissionResponse;
+import com.campusiq.submission.service.CodeSimilarityService;
 import com.campusiq.submission.service.SubmissionService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +19,7 @@ import java.util.List;
 public class SubmissionController {
 
     private final SubmissionService submissionService;
+    private final CodeSimilarityService codeSimilarityService;
 
     @PostMapping
     public ResponseEntity<SubmissionResponse> submit(
@@ -39,6 +42,11 @@ public class SubmissionController {
     @GetMapping("/contest/{contestId}")
     public ResponseEntity<List<SubmissionResponse>> getContestSubmissions(@PathVariable Long contestId) {
         return ResponseEntity.ok(submissionService.getContestSubmissions(contestId));
+    }
+
+    @GetMapping("/contest/{contestId}/similarity")
+    public ResponseEntity<List<SimilarityMatch>> getContestSimilarity(@PathVariable Long contestId) {
+        return ResponseEntity.ok(codeSimilarityService.analyzeContest(contestId));
     }
 
     @GetMapping("/contest/{contestId}/user/{userId}")

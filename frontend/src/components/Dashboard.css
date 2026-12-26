@@ -762,6 +762,23 @@ button.metric-cell:hover {
   background-color: var(--accent-primary-muted);
 }
 
+.data-table tbody tr.clickable-row {
+  cursor: pointer;
+}
+
+.table-actions-inline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.table-actions-inline .table-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
 .cell-strong { font-weight: 600; }
 .cell-muted { color: var(--text-secondary); }
 .cell-mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 12.5px; }

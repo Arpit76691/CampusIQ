@@ -10,7 +10,7 @@ class CodeExecutionEngineTest {
     private final CodeExecutionEngine engine = new CodeExecutionEngine();
 
     @Test
-    void javaTwoSumPassesAllCases() {
+    void javaTwoSumPassesAllFiveHiddenCases() {
         String javaCode = """
                 import java.util.*;
 
@@ -30,8 +30,24 @@ class CodeExecutionEngineTest {
                 """;
         RunCodeResponse res = engine.evaluateAllCases(1L, "JAVA", javaCode);
         assertEquals("ACCEPTED", res.getStatus());
-        assertEquals(3, res.getPassedCases());
-        assertEquals(3, res.getTotalCases());
+        assertEquals(5, res.getPassedCases());
+        assertEquals(5, res.getTotalCases());
+    }
+
+    @Test
+    void javaPartialTwoSumFailsHiddenZeroOrNegativeCases() {
+        String hardcoded = """
+                public class Solution {
+                    public int[] twoSum(int[] nums, int target) {
+                        if (target == 9) return new int[]{0, 1};
+                        return new int[]{};
+                    }
+                }
+                """;
+        RunCodeResponse res = engine.evaluateAllCases(1L, "JAVA", hardcoded);
+        assertEquals("WRONG_ANSWER", res.getStatus());
+        assertEquals(1, res.getPassedCases());
+        assertEquals(5, res.getTotalCases());
     }
 
     @Test
@@ -49,6 +65,34 @@ class CodeExecutionEngineTest {
         RunCodeResponse res = engine.runSingle(1L, "PYTHON", pyCode, "nums = [10, 20, 30, 40]\ntarget = 50");
         assertEquals("ACCEPTED", res.getStatus());
         assertEquals("[1, 2]", res.getActualOutput());
+    }
+
+    @Test
+    void pythonZigzagPassesAllCases() {
+        String pyZigzag = """
+                from collections import deque
+                class Solution:
+                    def zigzagLevelOrder(self, root):
+                        if not root:
+                            return []
+                        res = []
+                        q = deque([root])
+                        rev = False
+                        while q:
+                            lvl = []
+                            for _ in range(len(q)):
+                                node = q.popleft()
+                                lvl.append(node.val)
+                                if node.left: q.append(node.left)
+                                if node.right: q.append(node.right)
+                            res.append(lvl[::-1] if rev else lvl)
+                            rev = not rev
+                        return res
+                """;
+        RunCodeResponse res = engine.evaluateAllCases(2L, "PYTHON", pyZigzag);
+        assertEquals("ACCEPTED", res.getStatus());
+        assertEquals(4, res.getPassedCases());
+        assertEquals(4, res.getTotalCases());
     }
 
     @Test
