@@ -82,6 +82,102 @@ const ProblemSolver = () => {
   const draftsRef = useRef({});
   const languageRef = useRef(language);
   const shortcutsRef = useRef({});
+  const workspaceRef = useRef(null);
+  const rightPanelRef = useRef(null);
+
+  const [leftWidthPct, setLeftWidthPct] = useState(() => {
+    try {
+      const saved = parseFloat(localStorage.getItem('campusiq-split-x'));
+      if (!Number.isNaN(saved) && saved >= 26 && saved <= 68) return saved;
+    } catch {
+      // ignore
+    }
+    return 42;
+  });
+  const [consoleHeightPx, setConsoleHeightPx] = useState(() => {
+    try {
+      const saved = parseFloat(localStorage.getItem('campusiq-split-y'));
+      if (!Number.isNaN(saved) && saved >= 150 && saved <= 480) return saved;
+    } catch {
+      // ignore
+    }
+    return 240;
+  });
+  const [draggingAxis, setDraggingAxis] = useState(null);
+
+  const startHorizontalResize = (e) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    e.preventDefault();
+    const target = e.currentTarget;
+    target.setPointerCapture?.(e.pointerId);
+    setDraggingAxis('x');
+
+    const handleMove = (moveEvt) => {
+      if (!workspaceRef.current) return;
+      const rect = workspaceRef.current.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const pct = ((moveEvt.clientX - rect.left) / rect.width) * 100;
+      const clamped = Math.min(68, Math.max(26, pct));
+      setLeftWidthPct(clamped);
+    };
+
+    const handleUp = (upEvt) => {
+      target.releasePointerCapture?.(upEvt.pointerId);
+      window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('pointerup', handleUp);
+      window.removeEventListener('pointercancel', handleUp);
+      setDraggingAxis(null);
+      setLeftWidthPct((cur) => {
+        try {
+          localStorage.setItem('campusiq-split-x', String(Math.round(cur * 10) / 10));
+        } catch {
+          // ignore
+        }
+        return cur;
+      });
+    };
+
+    window.addEventListener('pointermove', handleMove);
+    window.addEventListener('pointerup', handleUp);
+    window.addEventListener('pointercancel', handleUp);
+  };
+
+  const startVerticalResize = (e) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    e.preventDefault();
+    const target = e.currentTarget;
+    target.setPointerCapture?.(e.pointerId);
+    setDraggingAxis('y');
+
+    const handleMove = (moveEvt) => {
+      if (!rightPanelRef.current) return;
+      const rect = rightPanelRef.current.getBoundingClientRect();
+      const maxH = Math.min(480, Math.max(220, rect.height - 180));
+      const h = rect.bottom - moveEvt.clientY;
+      const clamped = Math.min(maxH, Math.max(150, h));
+      setConsoleHeightPx(clamped);
+    };
+
+    const handleUp = (upEvt) => {
+      target.releasePointerCapture?.(upEvt.pointerId);
+      window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('pointerup', handleUp);
+      window.removeEventListener('pointercancel', handleUp);
+      setDraggingAxis(null);
+      setConsoleHeightPx((cur) => {
+        try {
+          localStorage.setItem('campusiq-split-y', String(Math.round(cur)));
+        } catch {
+          // ignore
+        }
+        return cur;
+      });
+    };
+
+    window.addEventListener('pointermove', handleMove);
+    window.addEventListener('pointerup', handleUp);
+    window.addEventListener('pointercancel', handleUp);
+  };
 
   useEffect(() => {
     languageRef.current = language;
@@ -485,8 +581,11 @@ const ProblemSolver = () => {
         </div>
       )}
 
-      <div className="solver-workspace-body">
-        <section className="solver-left-panel">
+      <div
+        ref={workspaceRef}
+        className={`solver-workspace-body ${draggingAxis ? `is-dragging-${draggingAxis}` : ''}`}
+      >
+        <section className="solver-left-panel" style={{ width: `${leftWidthPct}%` }}>
           {!isProblemRoute && contestProblems.length > 1 && (
             <div className="problem-switcher-bar" role="tablist" aria-label="Contest Problems">
               {contestProblems.map((p, idx) => {
@@ -510,7 +609,28 @@ const ProblemSolver = () => {
           <ProblemDescription problem={problem} contest={contest} />
         </section>
 
-        <section className="solver-right-panel">
+        <div
+          className={`split-handle-vertical ${draggingAxis === 'x' ? 'active' : ''}`}
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize problem and editor panels"
+          aria-valuenow={Math.round(leftWidthPct)}
+          aria-valuemin={26}
+          aria-valuemax={68}
+          tabIndex={0}
+          title="Drag to resize · Double-click to reset"
+          onPointerDown={startHorizontalResize}
+          onDoubleClick={() => {
+            setLeftWidthPct(42);
+            try {
+              localStorage.setItem('campusiq-split-x', '42');
+            } catch {
+              // ignore
+            }
+          }}
+        />
+
+        <section ref={rightPanelRef} className="solver-right-panel">
           <div className="editor-section">
             <CodeEditor
               language={language}
@@ -521,7 +641,28 @@ const ProblemSolver = () => {
             />
           </div>
 
-          <div className="console-section">
+          <div
+            className={`split-handle-horizontal ${draggingAxis === 'y' ? 'active' : ''}`}
+            role="separator"
+            aria-orientation="horizontal"
+            aria-label="Resize editor and test console"
+            aria-valuenow={Math.round(consoleHeightPx)}
+            aria-valuemin={150}
+            aria-valuemax={480}
+            tabIndex={0}
+            title="Drag to resize console · Double-click to reset"
+            onPointerDown={startVerticalResize}
+            onDoubleClick={() => {
+              setConsoleHeightPx(240);
+              try {
+                localStorage.setItem('campusiq-split-y', '240');
+              } catch {
+                // ignore
+              }
+            }}
+          />
+
+          <div className="console-section" style={{ height: `${consoleHeightPx}px` }}>
             <TestConsole
               verdict={verdict}
               running={running}

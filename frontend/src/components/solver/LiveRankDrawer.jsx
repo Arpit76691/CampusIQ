@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useContext, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { Trophy, X } from 'lucide-react';
 import { useWS } from '../../context/wsStore';
@@ -9,6 +9,9 @@ const LiveRankDrawer = ({ isOpen, onClose, contestId = 1 }) => {
   const { token, user } = useContext(AuthContext);
   const [entries, setEntries] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [dragOffsetX, setDragOffsetX] = useState(0);
+  const [isSwiping, setIsSwiping] = useState(false);
+  const swipeStartRef = useRef(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -59,12 +62,56 @@ const LiveRankDrawer = ({ isOpen, onClose, contestId = 1 }) => {
     return () => window.removeEventListener('keydown', handleEsc);
   }, [isOpen, onClose]);
 
+  const handlePointerDown = (e) => {
+    if (e.target.closest('button')) return;
+    swipeStartRef.current = { x: e.clientX, y: e.clientY, pointerId: e.pointerId };
+  };
+
+  const handlePointerMove = (e) => {
+    if (!swipeStartRef.current) return;
+    const dx = e.clientX - swipeStartRef.current.x;
+    const dy = Math.abs(e.clientY - swipeStartRef.current.y);
+    if (!isSwiping && dx > 12 && dx > dy * 1.3) {
+      setIsSwiping(true);
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    }
+    if (dx > 0 && (isSwiping || dx > 12)) {
+      setDragOffsetX(Math.min(380, dx));
+    }
+  };
+
+  const handlePointerEnd = () => {
+    if (!swipeStartRef.current) return;
+    swipeStartRef.current = null;
+    if (dragOffsetX > 90) {
+      setDragOffsetX(0);
+      setIsSwiping(false);
+      onClose();
+    } else {
+      setDragOffsetX(0);
+      setIsSwiping(false);
+    }
+  };
+
   if (!isOpen) return null;
 
   return (
-    <div className="live-drawer-backdrop" onClick={onClose}>
+    <div
+      className="live-drawer-backdrop"
+      style={dragOffsetX > 0 ? { opacity: Math.max(0.2, 1 - dragOffsetX / 360) } : undefined}
+      onClick={onClose}
+    >
       <div
-        className="live-drawer-panel"
+        className={`live-drawer-panel ${isSwiping ? 'is-swiping' : ''}`}
+        style={
+          dragOffsetX > 0
+            ? { transform: `translateX(${dragOffsetX}px)` }
+            : undefined
+        }
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerEnd}
+        onPointerCancel={handlePointerEnd}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef, useState } from 'react';
 
 const LIGHT_LEVELS = ['var(--bg-surface-subtle)', '#BBF7D0', '#4ADE80', '#16A34A', '#15803D'];
 const DARK_LEVELS = ['#1C1C20', '#14532D', '#15803D', '#16A34A', '#22C55E'];
@@ -11,6 +11,8 @@ const toDateKey = (date) => {
 };
 
 const ActivityHeatmap = ({ submissions = [], isDark = false, referenceMs = 0 }) => {
+  const wrapRef = useRef(null);
+  const [tooltip, setTooltip] = useState(null);
   const weeks = 12;
   const days = 7;
   const totalDays = weeks * days;
@@ -43,8 +45,35 @@ const ActivityHeatmap = ({ submissions = [], isDark = false, referenceMs = 0 }) 
     cells.push(col);
   }
 
+  const handleCellEnter = (e, cell) => {
+    if (!wrapRef.current) return;
+    const wrapRect = wrapRef.current.getBoundingClientRect();
+    const cellRect = e.currentTarget.getBoundingClientRect();
+    const rawX = cellRect.left - wrapRect.left + cellRect.width / 2;
+    const safeHalfWidth = 76;
+    const x =
+      wrapRect.width > safeHalfWidth * 2
+        ? Math.min(Math.max(rawX, safeHalfWidth), wrapRect.width - safeHalfWidth)
+        : wrapRect.width / 2;
+    setTooltip({
+      key: cell.key,
+      count: cell.count,
+      x,
+      y: cellRect.top - wrapRect.top - 8,
+    });
+  };
+
   return (
-    <div className="heatmap-wrap">
+    <div ref={wrapRef} className="heatmap-wrap" onMouseLeave={() => setTooltip(null)}>
+      {tooltip && (
+        <div
+          className="chart-floating-tooltip"
+          style={{ left: `${tooltip.x}px`, top: `${tooltip.y}px` }}
+          role="status"
+        >
+          <strong>{tooltip.count} run{tooltip.count === 1 ? '' : 's'}</strong> · {tooltip.key}
+        </div>
+      )}
       <div className="heatmap-grid" role="img" aria-label="12-week real submission activity heatmap">
         {cells.map((col, wIdx) => (
           <div key={wIdx} className="heatmap-col">
@@ -53,7 +82,11 @@ const ActivityHeatmap = ({ submissions = [], isDark = false, referenceMs = 0 }) 
                 key={cell.key}
                 className="heatmap-cell"
                 style={{ backgroundColor: palette[cell.level] }}
-                title={`${cell.key}: ${cell.count} submission${cell.count === 1 ? '' : 's'}`}
+                tabIndex={0}
+                onMouseEnter={(e) => handleCellEnter(e, cell)}
+                onFocus={(e) => handleCellEnter(e, cell)}
+                onBlur={() => setTooltip(null)}
+                aria-label={`${cell.key}: ${cell.count} submission${cell.count === 1 ? '' : 's'}`}
               />
             ))}
           </div>

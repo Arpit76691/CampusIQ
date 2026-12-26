@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useContext, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import {
@@ -128,6 +128,9 @@ const Dashboard = () => {
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
   const navigate = useNavigate();
   const userMenuRef = useRef(null);
+  const navBarRef = useRef(null);
+  const navBtnRefs = useRef({});
+  const [navPill, setNavPill] = useState({ left: 0, width: 0, visible: false });
 
   const initialRole = user?.role?.toUpperCase() || 'FACULTY';
   const [viewMode, setViewMode] = useState(initialRole);
@@ -176,6 +179,40 @@ const Dashboard = () => {
     document.addEventListener('mousedown', handleOutside);
     return () => document.removeEventListener('mousedown', handleOutside);
   }, []);
+
+  useLayoutEffect(() => {
+    const updatePill = () => {
+      const btn = navBtnRefs.current[active];
+      const bar = navBarRef.current;
+      if (!btn || !bar || btn.offsetWidth === 0) {
+        setNavPill((p) => (p.visible ? { ...p, visible: false } : p));
+        return;
+      }
+      setNavPill({
+        left: btn.offsetLeft + 10,
+        width: Math.max(0, btn.offsetWidth - 20),
+        visible: true,
+      });
+    };
+    updatePill();
+    window.addEventListener('resize', updatePill);
+    let ro = null;
+    if (typeof ResizeObserver !== 'undefined' && navBarRef.current) {
+      ro = new ResizeObserver(updatePill);
+      ro.observe(navBarRef.current);
+    }
+    document.fonts?.ready?.then(updatePill).catch(() => {});
+    return () => {
+      window.removeEventListener('resize', updatePill);
+      ro?.disconnect();
+    };
+  }, [active]);
+
+  const handleSpotlightMove = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+    e.currentTarget.style.setProperty('--my', `${e.clientY - rect.top}px`);
+  };
 
   const syncAllData = useCallback(async () => {
     if (!token) return;
@@ -618,10 +655,13 @@ const Dashboard = () => {
               <span className="brand-wordmark">CampusIQ</span>
             </button>
 
-            <nav className="top-nav-links" aria-label="Primary navigation">
+            <nav ref={navBarRef} className="top-nav-links" aria-label="Primary navigation">
               {NAV_ITEMS.map((item) => (
                 <button
                   key={item.id}
+                  ref={(el) => {
+                    navBtnRefs.current[item.id] = el;
+                  }}
                   type="button"
                   className={`top-nav-link ${active === item.id ? 'active' : ''}`}
                   onClick={() => handleSelectNav(item.id)}
@@ -630,6 +670,16 @@ const Dashboard = () => {
                   {item.label}
                 </button>
               ))}
+              {navPill.visible && (
+                <span
+                  className="nav-active-indicator"
+                  style={{
+                    width: `${navPill.width}px`,
+                    transform: `translateX(${navPill.left}px)`,
+                  }}
+                  aria-hidden="true"
+                />
+              )}
             </nav>
           </div>
 
@@ -842,6 +892,7 @@ const Dashboard = () => {
           </div>
         </div>
 
+        <div key={active} className="dashboard-view-enter">
         {active === 'dashboard' && (
           <>
             <section className="metric-strip" aria-label="Key metrics">
@@ -849,7 +900,8 @@ const Dashboard = () => {
                 <button
                   key={m.label}
                   type="button"
-                  className="metric-cell"
+                  className="metric-cell spotlight-card"
+                  onPointerMove={handleSpotlightMove}
                   onClick={() => setActive(m.target)}
                 >
                   <span className="metric-label">{m.label}</span>
@@ -1363,7 +1415,7 @@ const Dashboard = () => {
                   {liveSkills.map((skill) => {
                     const SkillIcon = skill.Icon;
                     return (
-                      <div className="track-tile" key={skill.id}>
+                      <div className="track-tile spotlight-card" onPointerMove={handleSpotlightMove} key={skill.id}>
                         <div className="track-tile-head">
                           <span className="track-tile-title">
                             <SkillIcon size={14} aria-hidden="true" /> {skill.shortLabel}
@@ -1392,7 +1444,7 @@ const Dashboard = () => {
                 </div>
               </div>
               <div className="panel-body drill-grid">
-                <div className="drill-item">
+                <div className="drill-item spotlight-card" onPointerMove={handleSpotlightMove}>
                   <div>
                     <h3>Algorithms &amp; Arrays</h3>
                     <p>Hash-map lookups and O(N) single-pass index pairing.</p>
@@ -1401,7 +1453,7 @@ const Dashboard = () => {
                     Solve Two Sum
                   </button>
                 </div>
-                <div className="drill-item">
+                <div className="drill-item spotlight-card" onPointerMove={handleSpotlightMove}>
                   <div>
                     <h3>DBMS Normalization</h3>
                     <p>Functional dependencies and Boyce-Codd normal form decomposition.</p>
@@ -1410,7 +1462,7 @@ const Dashboard = () => {
                     Open DBMS
                   </button>
                 </div>
-                <div className="drill-item">
+                <div className="drill-item spotlight-card" onPointerMove={handleSpotlightMove}>
                   <div>
                     <h3>IP Routing &amp; Subnets</h3>
                     <p>CIDR longest-prefix matching and host range math.</p>
@@ -1714,6 +1766,7 @@ const Dashboard = () => {
             </div>
           </section>
         )}
+        </div>
       </main>
 
       <CreateContestModal
