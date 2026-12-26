@@ -292,6 +292,56 @@ public class CodeExecutionEngine {
                         System.out.println(ans);
                         """, joinInts(pages), frames, escapeJava(algo));
             }
+            case 8 -> {
+                String s = parseQuotedAfter(input, "s", "()[]{}");
+                yield String.format("System.out.println(new Solution().isValid(\"%s\"));", escapeJava(s));
+            }
+            case 9 -> {
+                int[] nums = parseNamedIntArray(input, "nums", new int[]{-2, 1, -3, 4, -1, 2, 1, -5, 4});
+                yield String.format("System.out.println(new Solution().maxSubArray(new int[]{%s}));", joinInts(nums));
+            }
+            case 10 -> {
+                String pairsLit = toJava2DIntArray(parsePairs2D(input, "intervals"));
+                yield String.format("System.out.println(Arrays.deepToString(new Solution().merge(new int[][]{%s})));", pairsLit);
+            }
+            case 11 -> {
+                int n = parseNamedInt(input, "numCourses", 2);
+                String pairsLit = toJava2DIntArray(parsePairs2D(input, "prerequisites"));
+                yield String.format("System.out.println(new Solution().canFinish(%d, new int[][]{%s}));", n, pairsLit);
+            }
+            case 12 -> {
+                int cap = parseNamedInt(input, "capacity", 3);
+                int refill = parseNamedInt(input, "refillPerSec", 1);
+                int[] ts = parseNamedIntArray(input, "timestamps", new int[]{0, 0, 0, 0, 2, 2, 2});
+                yield String.format("System.out.println(new Solution().maxAllowedRequests(%d, %d, new int[]{%s}));", cap, refill, joinInts(ts));
+            }
+            case 13 -> {
+                int[] nodes = parseNamedIntArray(input, "nodeHashes", new int[]{10, 40, 80});
+                int keyHash = parseNamedInt(input, "keyHash", 45);
+                yield String.format("System.out.println(new Solution().routeKey(new int[]{%s}, %d));", joinInts(nodes), keyHash);
+            }
+            case 14 -> {
+                int[] bursts = parseNamedIntArray(input, "burstTimes", new int[]{6, 8, 7, 3});
+                yield String.format("System.out.println(new Solution().totalWaitingTime(new int[]{%s}));", joinInts(bursts));
+            }
+            case 15 -> {
+                List<String> ops = parseStringList(input);
+                yield String.format("System.out.println(new Solution().isConflictSerializable(new String[]{%s}));", joinQuoted(ops));
+            }
+            case 16 -> {
+                String ip = parseQuotedAfter(input, "ip", "192.168.1.42");
+                String cidr = parseQuotedAfter(input, "cidr", "192.168.1.0/24");
+                yield String.format("System.out.println(new Solution().isIpInCidr(\"%s\", \"%s\"));", escapeJava(ip), escapeJava(cidr));
+            }
+            case 17 -> {
+                String url = parseQuotedAfter(input, "url", "https://campusiq.dev/contests?track=dsa&page=2#top");
+                String key = parseQuotedAfter(input, "key", "page");
+                yield String.format("System.out.println(new Solution().extractQueryParam(\"%s\", \"%s\"));", escapeJava(url), escapeJava(key));
+            }
+            case 18 -> {
+                int[] nums = parseNamedIntArray(input, "nums", new int[]{10, 9, 2, 5, 3, 7, 101, 18});
+                yield String.format("System.out.println(new Solution().lengthOfLIS(new int[]{%s}));", joinInts(nums));
+            }
             default -> """
                     System.out.println("Execution Finished (Exit Code 0)");
                     """;
@@ -430,6 +480,49 @@ public class CodeExecutionEngine {
                     import time; time.sleep(0.08)
                     print(250 if len(called) == 1 else len(called))
                     """;
+            case 8 -> {
+                String s = parseQuotedAfter(input, "s", "()[]{}");
+                yield String.format("print(json.dumps(Solution().isValid(\"%s\")))", escapeJava(s));
+            }
+            case 9 -> {
+                int[] nums = parseNamedIntArray(input, "nums", new int[]{-2, 1, -3, 4, -1, 2, 1, -5, 4});
+                yield String.format("print(Solution().maxSubArray([%s]))", joinInts(nums));
+            }
+            case 10 -> String.format("print(json.dumps(Solution().merge(%s)))", toJson2DIntArray(parsePairs2D(input, "intervals")));
+            case 11 -> {
+                int n = parseNamedInt(input, "numCourses", 2);
+                yield String.format("print(json.dumps(Solution().canFinish(%d, %s)))", n, toJson2DIntArray(parsePairs2D(input, "prerequisites")));
+            }
+            case 12 -> {
+                int cap = parseNamedInt(input, "capacity", 3);
+                int refill = parseNamedInt(input, "refillPerSec", 1);
+                int[] ts = parseNamedIntArray(input, "timestamps", new int[]{0, 0, 0, 0, 2, 2, 2});
+                yield String.format("print(Solution().maxAllowedRequests(%d, %d, [%s]))", cap, refill, joinInts(ts));
+            }
+            case 13 -> {
+                int[] nodes = parseNamedIntArray(input, "nodeHashes", new int[]{10, 40, 80});
+                int keyHash = parseNamedInt(input, "keyHash", 45);
+                yield String.format("print(Solution().routeKey([%s], %d))", joinInts(nodes), keyHash);
+            }
+            case 14 -> {
+                int[] bursts = parseNamedIntArray(input, "burstTimes", new int[]{6, 8, 7, 3});
+                yield String.format("print(Solution().totalWaitingTime([%s]))", joinInts(bursts));
+            }
+            case 15 -> String.format("print(json.dumps(Solution().isConflictSerializable([%s])))", joinQuoted(parseStringList(input)));
+            case 16 -> {
+                String ip = parseQuotedAfter(input, "ip", "192.168.1.42");
+                String cidr = parseQuotedAfter(input, "cidr", "192.168.1.0/24");
+                yield String.format("print(json.dumps(Solution().isIpInCidr(\"%s\", \"%s\")))", escapeJava(ip), escapeJava(cidr));
+            }
+            case 17 -> {
+                String url = parseQuotedAfter(input, "url", "https://campusiq.dev/contests?track=dsa&page=2#top");
+                String key = parseQuotedAfter(input, "key", "page");
+                yield String.format("print(Solution().extractQueryParam(\"%s\", \"%s\"))", escapeJava(url), escapeJava(key));
+            }
+            case 18 -> {
+                int[] nums = parseNamedIntArray(input, "nums", new int[]{10, 9, 2, 5, 3, 7, 101, 18});
+                yield String.format("print(Solution().lengthOfLIS([%s]))", joinInts(nums));
+            }
             default -> "print('OK')";
         };
         return prelude + "\n" + userCode + "\n\nif __name__ == '__main__':\n    " + driver.replace("\n", "\n    ") + "\n";
@@ -530,6 +623,49 @@ public class CodeExecutionEngine {
                     fn(250);
                     setTimeout(() => console.log(String(invokedAt)), 90);
                     """;
+            case 8 -> {
+                String s = parseQuotedAfter(input, "s", "()[]{}");
+                yield String.format("console.log(JSON.stringify(isValid(\"%s\")));", escapeJava(s));
+            }
+            case 9 -> {
+                int[] nums = parseNamedIntArray(input, "nums", new int[]{-2, 1, -3, 4, -1, 2, 1, -5, 4});
+                yield String.format("console.log(String(maxSubArray([%s])));", joinInts(nums));
+            }
+            case 10 -> String.format("console.log(JSON.stringify(merge(%s)));", toJson2DIntArray(parsePairs2D(input, "intervals")));
+            case 11 -> {
+                int n = parseNamedInt(input, "numCourses", 2);
+                yield String.format("console.log(JSON.stringify(canFinish(%d, %s)));", n, toJson2DIntArray(parsePairs2D(input, "prerequisites")));
+            }
+            case 12 -> {
+                int cap = parseNamedInt(input, "capacity", 3);
+                int refill = parseNamedInt(input, "refillPerSec", 1);
+                int[] ts = parseNamedIntArray(input, "timestamps", new int[]{0, 0, 0, 0, 2, 2, 2});
+                yield String.format("console.log(String(maxAllowedRequests(%d, %d, [%s])));", cap, refill, joinInts(ts));
+            }
+            case 13 -> {
+                int[] nodes = parseNamedIntArray(input, "nodeHashes", new int[]{10, 40, 80});
+                int keyHash = parseNamedInt(input, "keyHash", 45);
+                yield String.format("console.log(String(routeKey([%s], %d)));", joinInts(nodes), keyHash);
+            }
+            case 14 -> {
+                int[] bursts = parseNamedIntArray(input, "burstTimes", new int[]{6, 8, 7, 3});
+                yield String.format("console.log(String(totalWaitingTime([%s])));", joinInts(bursts));
+            }
+            case 15 -> String.format("console.log(JSON.stringify(isConflictSerializable([%s])));", joinQuoted(parseStringList(input)));
+            case 16 -> {
+                String ip = parseQuotedAfter(input, "ip", "192.168.1.42");
+                String cidr = parseQuotedAfter(input, "cidr", "192.168.1.0/24");
+                yield String.format("console.log(JSON.stringify(isIpInCidr(\"%s\", \"%s\")));", escapeJava(ip), escapeJava(cidr));
+            }
+            case 17 -> {
+                String url = parseQuotedAfter(input, "url", "https://campusiq.dev/contests?track=dsa&page=2#top");
+                String key = parseQuotedAfter(input, "key", "page");
+                yield String.format("console.log(String(extractQueryParam(\"%s\", \"%s\")));", escapeJava(url), escapeJava(key));
+            }
+            case 18 -> {
+                int[] nums = parseNamedIntArray(input, "nums", new int[]{10, 9, 2, 5, 3, 7, 101, 18});
+                yield String.format("console.log(String(lengthOfLIS([%s])));", joinInts(nums));
+            }
             default -> "console.log('OK');";
         };
         return helper + "\n" + userCode + "\n" + call + "\n";
@@ -584,7 +720,7 @@ public class CodeExecutionEngine {
 
     private String wrapCppHarness(Long problemId, String userCode, String input) {
         long pid = problemId != null ? problemId : 1L;
-        String headers = "#include <iostream>\n#include <vector>\n#include <string>\n#include <queue>\nusing namespace std;\n";
+        String headers = "#include <iostream>\n#include <vector>\n#include <string>\n#include <queue>\n#include <stack>\n#include <algorithm>\nusing namespace std;\n";
         String treeStruct = (pid == 2L && !userCode.contains("struct TreeNode"))
                 ? "struct TreeNode { int val; TreeNode *left; TreeNode *right; TreeNode(int x) : val(x), left(nullptr), right(nullptr) {} };\n"
                 : "";
@@ -610,6 +746,43 @@ public class CodeExecutionEngine {
                         vector<int> pages = {%s};
                         cout << sol.countPageFaults(pages, %d, "%s") << endl;
                         """, joinInts(pages), frames, escapeJava(algo));
+            }
+            case 8 -> {
+                String s = parseQuotedAfter(input, "s", "()[]{}");
+                yield String.format("Solution sol;\ncout << (sol.isValid(\"%s\") ? \"true\" : \"false\") << endl;", escapeJava(s));
+            }
+            case 9 -> {
+                int[] nums = parseNamedIntArray(input, "nums", new int[]{-2, 1, -3, 4, -1, 2, 1, -5, 4});
+                yield String.format("Solution sol;\nvector<int> nums = {%s};\ncout << sol.maxSubArray(nums) << endl;", joinInts(nums));
+            }
+            case 12 -> {
+                int cap = parseNamedInt(input, "capacity", 3);
+                int refill = parseNamedInt(input, "refillPerSec", 1);
+                int[] ts = parseNamedIntArray(input, "timestamps", new int[]{0, 0, 0, 0, 2, 2, 2});
+                yield String.format("Solution sol;\nvector<int> ts = {%s};\ncout << sol.maxAllowedRequests(%d, %d, ts) << endl;", joinInts(ts), cap, refill);
+            }
+            case 13 -> {
+                int[] nodes = parseNamedIntArray(input, "nodeHashes", new int[]{10, 40, 80});
+                int keyHash = parseNamedInt(input, "keyHash", 45);
+                yield String.format("Solution sol;\nvector<int> nodes = {%s};\ncout << sol.routeKey(nodes, %d) << endl;", joinInts(nodes), keyHash);
+            }
+            case 14 -> {
+                int[] bursts = parseNamedIntArray(input, "burstTimes", new int[]{6, 8, 7, 3});
+                yield String.format("Solution sol;\nvector<int> bursts = {%s};\ncout << sol.totalWaitingTime(bursts) << endl;", joinInts(bursts));
+            }
+            case 16 -> {
+                String ip = parseQuotedAfter(input, "ip", "192.168.1.42");
+                String cidr = parseQuotedAfter(input, "cidr", "192.168.1.0/24");
+                yield String.format("Solution sol;\ncout << (sol.isIpInCidr(\"%s\", \"%s\") ? \"true\" : \"false\") << endl;", escapeJava(ip), escapeJava(cidr));
+            }
+            case 17 -> {
+                String url = parseQuotedAfter(input, "url", "https://campusiq.dev/contests?track=dsa&page=2#top");
+                String key = parseQuotedAfter(input, "key", "page");
+                yield String.format("Solution sol;\ncout << sol.extractQueryParam(\"%s\", \"%s\") << endl;", escapeJava(url), escapeJava(key));
+            }
+            case 18 -> {
+                int[] nums = parseNamedIntArray(input, "nums", new int[]{10, 9, 2, 5, 3, 7, 101, 18});
+                yield String.format("Solution sol;\nvector<int> nums = {%s};\ncout << sol.lengthOfLIS(nums) << endl;", joinInts(nums));
             }
             default -> """
                     cout << "OK" << endl;
@@ -864,6 +1037,55 @@ public class CodeExecutionEngine {
 
     private String escapeJava(String s) {
         return s == null ? "" : s.replace("\\", "\\\\").replace("\"", "\\\"");
+    }
+
+    private List<int[]> parsePairs2D(String input, String key) {
+        List<int[]> pairs = new ArrayList<>();
+        if (input == null) return pairs;
+        int idx = key != null ? input.indexOf(key) : 0;
+        String slice = idx >= 0 ? input.substring(idx) : input;
+        Matcher outer = Pattern.compile("\\[\\s*(-?\\d+)\\s*,\\s*(-?\\d+)\\s*\\]").matcher(slice);
+        while (outer.find()) {
+            pairs.add(new int[]{Integer.parseInt(outer.group(1)), Integer.parseInt(outer.group(2))});
+        }
+        return pairs;
+    }
+
+    private String toJava2DIntArray(List<int[]> pairs) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < pairs.size(); i++) {
+            if (i > 0) sb.append(", ");
+            sb.append("new int[]{").append(pairs.get(i)[0]).append(", ").append(pairs.get(i)[1]).append("}");
+        }
+        return sb.toString();
+    }
+
+    private String toJson2DIntArray(List<int[]> pairs) {
+        StringBuilder sb = new StringBuilder("[");
+        for (int i = 0; i < pairs.size(); i++) {
+            if (i > 0) sb.append(", ");
+            sb.append("[").append(pairs.get(i)[0]).append(", ").append(pairs.get(i)[1]).append("]");
+        }
+        return sb.append("]").toString();
+    }
+
+    private List<String> parseStringList(String input) {
+        List<String> out = new ArrayList<>();
+        if (input == null) return out;
+        Matcher m = Pattern.compile("\"([^\"]*)\"").matcher(input);
+        while (m.find()) {
+            out.add(m.group(1));
+        }
+        return out;
+    }
+
+    private String joinQuoted(List<String> items) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < items.size(); i++) {
+            if (i > 0) sb.append(", ");
+            sb.append("\"").append(escapeJava(items.get(i))).append("\"");
+        }
+        return sb.toString();
     }
 
     private record LruOp(String name, int a, int b) {}

@@ -45,7 +45,7 @@ public class ContestDataInitializer implements CommandLineRunner {
             log.info("Refreshed live assessment window for Contest #1 until {}", contest1.getEndTime());
         }
 
-        if (contest1 != null && problemRepository.countByContestId(contest1.getId()) <= 1) {
+        if (contest1 != null && problemRepository.countByContestId(contest1.getId()) <= 3) {
             if (problemRepository.countByContestId(contest1.getId()) == 0) {
                 problemRepository.save(Problem.builder()
                         .contestId(contest1.getId())
@@ -55,24 +55,82 @@ public class ContestDataInitializer implements CommandLineRunner {
                         .type("CODING")
                         .correctAnswer("[0, 1]")
                         .build());
+                problemRepository.save(Problem.builder()
+                        .contestId(contest1.getId())
+                        .title("Binary Tree Zigzag Level Order Traversal")
+                        .description("Given the root of a binary tree, return the zigzag level order traversal of its nodes' values (left-to-right, then right-to-left alternating by level).")
+                        .points(150)
+                        .type("CODING")
+                        .correctAnswer("[[3], [20, 9], [15, 7]]")
+                        .build());
+                problemRepository.save(Problem.builder()
+                        .contestId(contest1.getId())
+                        .title("LRU Cache Design")
+                        .description("Design a data structure that follows Least Recently Used (LRU) cache constraints supporting O(1) get(key) and put(key, value) operations.")
+                        .points(250)
+                        .type("CODING")
+                        .correctAnswer("[null, null, null, 1, null, -1, null, -1, 3, 4]")
+                        .build());
             }
+            if (problemRepository.countByContestId(contest1.getId()) <= 3) {
+                problemRepository.save(Problem.builder()
+                        .contestId(contest1.getId())
+                        .title("Valid Parentheses")
+                        .description("Determine whether a bracket sequence containing ()[]{} is properly nested and balanced.")
+                        .points(100)
+                        .type("CODING")
+                        .correctAnswer("true")
+                        .build());
+                problemRepository.save(Problem.builder()
+                        .contestId(contest1.getId())
+                        .title("Maximum Subarray (Kadane)")
+                        .description("Find the contiguous subarray within an integer array that yields the maximum possible sum.")
+                        .points(140)
+                        .type("CODING")
+                        .correctAnswer("6")
+                        .build());
+            }
+            log.info("Seeded multi-problem DSA set for Contest #{}", contest1.getId());
+        }
+
+        if (contestRepository.count() < 2) {
+            Contest contest2 = contestRepository.save(Contest.builder()
+                    .title("Systems, Cloud & Networking Sprint")
+                    .description("Applied backend & systems engineering round covering Cloud rate limiting, consistent hashing, OS scheduling, DBMS serializability, CIDR subnets, and URL parsing.")
+                    .subject("Cloud")
+                    .difficulty("Hard")
+                    .startTime(now.minusMinutes(15))
+                    .endTime(now.plusHours(12))
+                    .maxParticipants(250)
+                    .status(ContestStatus.LIVE)
+                    .createdBy(2L)
+                    .build());
+
             problemRepository.save(Problem.builder()
-                    .contestId(contest1.getId())
-                    .title("Binary Tree Zigzag Level Order Traversal")
-                    .description("Given the root of a binary tree, return the zigzag level order traversal of its nodes' values (left-to-right, then right-to-left alternating by level).")
+                    .contestId(contest2.getId())
+                    .title("Token Bucket Rate Limiter")
+                    .description("Simulate a Cloud API Gateway token bucket rate limiter and return total allowed requests.")
                     .points(150)
                     .type("CODING")
-                    .correctAnswer("[[3], [20, 9], [15, 7]]")
+                    .correctAnswer("5")
                     .build());
             problemRepository.save(Problem.builder()
-                    .contestId(contest1.getId())
-                    .title("LRU Cache Design")
-                    .description("Design a data structure that follows Least Recently Used (LRU) cache constraints supporting O(1) get(key) and put(key, value) operations.")
-                    .points(250)
+                    .contestId(contest2.getId())
+                    .title("Consistent Hashing Ring Lookup")
+                    .description("Route a key hash clockwise to the responsible server node hash on a consistent hash ring.")
+                    .points(240)
                     .type("CODING")
-                    .correctAnswer("[null, null, null, 1, null, -1, null, -1, 3, 4]")
+                    .correctAnswer("80")
                     .build());
-            log.info("Seeded 3 multi-problem challenges for Contest #{}", contest1.getId());
+            problemRepository.save(Problem.builder()
+                    .contestId(contest2.getId())
+                    .title("IPv4 CIDR Subnet Containment")
+                    .description("Verify whether an IPv4 address belongs to a given CIDR subnet block.")
+                    .points(110)
+                    .type("CODING")
+                    .correctAnswer("true")
+                    .build());
+            log.info("Seeded Contest #2 ({}) with 3 Cloud/CN challenges", contest2.getTitle());
         }
     }
 }

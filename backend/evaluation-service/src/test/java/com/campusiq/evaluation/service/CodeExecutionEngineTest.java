@@ -120,4 +120,69 @@ class CodeExecutionEngineTest {
         assertEquals("COMPILATION_ERROR", res.getStatus());
         assertFalse(res.getStderr().isBlank());
     }
+
+    @Test
+    void javaValidParenthesesPassesAllCases() {
+        String javaCode = """
+                import java.util.*;
+
+                public class Solution {
+                    public boolean isValid(String s) {
+                        Deque<Character> stack = new ArrayDeque<>();
+                        for (char c : s.toCharArray()) {
+                            if (c == '(') stack.push(')');
+                            else if (c == '{') stack.push('}');
+                            else if (c == '[') stack.push(']');
+                            else if (stack.isEmpty() || stack.pop() != c) return false;
+                        }
+                        return stack.isEmpty();
+                    }
+                }
+                """;
+        RunCodeResponse res = engine.evaluateAllCases(8L, "JAVA", javaCode);
+        assertEquals("ACCEPTED", res.getStatus());
+        assertEquals(4, res.getPassedCases());
+        assertEquals(4, res.getTotalCases());
+    }
+
+    @Test
+    void pythonTokenBucketRateLimiterPassesAllCases() {
+        String pyCode = """
+                class Solution:
+                    def maxAllowedRequests(self, capacity: int, refillPerSec: int, timestamps: list[int]) -> int:
+                        tokens = capacity
+                        last_t = timestamps[0] if timestamps else 0
+                        allowed = 0
+                        for t in timestamps:
+                            tokens = min(capacity, tokens + (t - last_t) * refillPerSec)
+                            last_t = t
+                            if tokens >= 1:
+                                tokens -= 1
+                                allowed += 1
+                        return allowed
+                """;
+        RunCodeResponse res = engine.evaluateAllCases(12L, "PYTHON", pyCode);
+        assertEquals("ACCEPTED", res.getStatus());
+        assertEquals(3, res.getPassedCases());
+        assertEquals(3, res.getTotalCases());
+    }
+
+    @Test
+    void javascriptCidrSubnetPassesAllCases() {
+        String jsCode = """
+                function ipToInt(ip) {
+                    return ip.split('.').reduce((acc, oct) => ((acc << 8) | Number(oct)) >>> 0, 0);
+                }
+                function isIpInCidr(ip, cidr) {
+                    const [net, prefixStr] = cidr.split('/');
+                    const prefix = Number(prefixStr);
+                    const mask = prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0;
+                    return (ipToInt(ip) & mask) === (ipToInt(net) & mask);
+                }
+                """;
+        RunCodeResponse res = engine.evaluateAllCases(16L, "JAVASCRIPT", jsCode);
+        assertEquals("ACCEPTED", res.getStatus());
+        assertEquals(3, res.getPassedCases());
+        assertEquals(3, res.getTotalCases());
+    }
 }

@@ -488,6 +488,538 @@ class Solution {
 };
 `
     }
+  },
+  {
+    id: 8,
+    title: 'Valid Parentheses',
+    category: 'DSA',
+    difficulty: 'Easy',
+    points: 100,
+    solvedCount: 1680,
+    acceptance: '86.4%',
+    description: 'Given a string s containing just the characters \'(\', \')\', \'{\', \'}\', \'[\' and \']\', determine if the input string is valid.\n\nAn input string is valid if open brackets are closed by the same type of brackets in the exact reverse order.',
+    examples: [
+      { id: 1, input: 's = "()[]{}"', output: 'true', explanation: 'Each opening bracket is closed cleanly in order.' },
+      { id: 2, input: 's = "(]"', output: 'false', explanation: 'Mismatched bracket pair.' }
+    ],
+    constraints: ['1 <= s.length <= 10^4', 's consists strictly of brackets ()[]{}.'],
+    starterCode: {
+      java: `import java.util.*;
+
+public class Solution {
+    public boolean isValid(String s) {
+        // Write your stack solution here
+        return false;
+    }
+}
+`,
+      python: `class Solution:
+    def isValid(self, s: str) -> bool:
+        # Write your stack solution here
+        pass
+`,
+      cpp: `#include <string>
+#include <stack>
+using namespace std;
+
+class Solution {
+public:
+    bool isValid(string s) {
+        return false;
+    }
+};
+`,
+      javascript: `/**
+ * @param {string} s
+ * @return {boolean}
+ */
+function isValid(s) {
+    return false;
+}
+`
+    }
+  },
+  {
+    id: 9,
+    title: 'Maximum Subarray (Kadane)',
+    category: 'DSA',
+    difficulty: 'Medium',
+    points: 140,
+    solvedCount: 1210,
+    acceptance: '71.8%',
+    description: 'Given an integer array nums, find the contiguous subarray (containing at least one number) which has the largest sum and return its sum.',
+    examples: [
+      { id: 1, input: 'nums = [-2, 1, -3, 4, -1, 2, 1, -5, 4]', output: '6', explanation: 'The subarray [4, -1, 2, 1] has the largest sum 6.' },
+      { id: 2, input: 'nums = [1]', output: '1', explanation: 'Single element array.' }
+    ],
+    constraints: ['1 <= nums.length <= 10^5', '-10^4 <= nums[i] <= 10^4'],
+    starterCode: {
+      java: `public class Solution {
+    public int maxSubArray(int[] nums) {
+        // Implement Kadane's O(N) algorithm
+        return 0;
+    }
+}
+`,
+      python: `class Solution:
+    def maxSubArray(self, nums: list[int]) -> int:
+        pass
+`,
+      cpp: `#include <vector>
+using namespace std;
+
+class Solution {
+public:
+    int maxSubArray(vector<int>& nums) {
+        return 0;
+    }
+};
+`,
+      javascript: `/**
+ * @param {number[]} nums
+ * @return {number}
+ */
+function maxSubArray(nums) {
+    return 0;
+}
+`
+    }
+  },
+  {
+    id: 10,
+    title: 'Merge Overlapping Intervals',
+    category: 'DSA',
+    difficulty: 'Medium',
+    points: 160,
+    solvedCount: 840,
+    acceptance: '65.3%',
+    description: 'Given an array of intervals where intervals[i] = [start_i, end_i], merge all overlapping intervals and return an array of the non-overlapping intervals sorted by start time.',
+    examples: [
+      { id: 1, input: 'intervals = [[1, 3], [2, 6], [8, 10], [15, 18]]', output: '[[1, 6], [8, 10], [15, 18]]', explanation: '[1,3] and [2,6] overlap and merge into [1,6].' },
+      { id: 2, input: 'intervals = [[1, 4], [4, 5]]', output: '[[1, 5]]', explanation: 'Touching endpoints count as overlapping.' }
+    ],
+    constraints: ['1 <= intervals.length <= 10^4', 'intervals[i].length == 2'],
+    starterCode: {
+      java: `import java.util.*;
+
+public class Solution {
+    public int[][] merge(int[][] intervals) {
+        // Sort intervals and merge overlapping ranges
+        return new int[0][0];
+    }
+}
+`,
+      python: `class Solution:
+    def merge(self, intervals: list[list[int]]) -> list[list[int]]:
+        pass
+`,
+      cpp: `#include <vector>
+#include <algorithm>
+using namespace std;
+
+class Solution {
+public:
+    vector<vector<int>> merge(vector<vector<int>>& intervals) {
+        return {};
+    }
+};
+`,
+      javascript: `/**
+ * @param {number[][]} intervals
+ * @return {number[][]}
+ */
+function merge(intervals) {
+    return [];
+}
+`
+    }
+  },
+  {
+    id: 11,
+    title: 'Course Schedule Cycle Detection',
+    category: 'DSA',
+    difficulty: 'Hard',
+    points: 220,
+    solvedCount: 530,
+    acceptance: '51.4%',
+    description: 'There are a total of numCourses courses labeled 0 to numCourses - 1. Given prerequisites where prerequisites[i] = [ai, bi] means you must take bi before ai, return true if it is possible to finish all courses.',
+    examples: [
+      { id: 1, input: 'numCourses = 2, prerequisites = [[1, 0]]', output: 'true', explanation: 'Take course 0 then course 1.' },
+      { id: 2, input: 'numCourses = 2, prerequisites = [[1, 0], [0, 1]]', output: 'false', explanation: 'Cyclic dependency prevents completion.' }
+    ],
+    constraints: ['1 <= numCourses <= 2000', '0 <= prerequisites.length <= 5000'],
+    starterCode: {
+      java: `import java.util.*;
+
+public class Solution {
+    public boolean canFinish(int numCourses, int[][] prerequisites) {
+        // Topological sort (Kahn's BFS) or DFS 3-color cycle check
+        return false;
+    }
+}
+`,
+      python: `class Solution:
+    def canFinish(self, numCourses: int, prerequisites: list[list[int]]) -> bool:
+        pass
+`,
+      cpp: `#include <vector>
+using namespace std;
+
+class Solution {
+public:
+    bool canFinish(int numCourses, vector<vector<int>>& prerequisites) {
+        return false;
+    }
+};
+`,
+      javascript: `/**
+ * @param {number} numCourses
+ * @param {number[][]} prerequisites
+ * @return {boolean}
+ */
+function canFinish(numCourses, prerequisites) {
+    return false;
+}
+`
+    }
+  },
+  {
+    id: 12,
+    title: 'Token Bucket Rate Limiter',
+    category: 'Cloud',
+    difficulty: 'Medium',
+    points: 150,
+    solvedCount: 620,
+    acceptance: '68.1%',
+    description: 'Simulate a cloud API Gateway token bucket rate limiter.\n\nThe bucket starts full with `capacity` tokens. Each request timestamp in sorted integer seconds refills `(t - lastT) * refillPerSec` tokens capped at `capacity`. If at least 1 token is available, consume 1 token and allow the request; otherwise reject it.\n\nReturn the total number of allowed requests.',
+    examples: [
+      { id: 1, input: 'capacity = 3, refillPerSec = 1, timestamps = [0, 0, 0, 0, 2, 2, 2]', output: '5', explanation: 'First 3 succeed at t=0 (4th rejected). By t=2, 2 tokens refill so 2 of 3 succeed.' },
+      { id: 2, input: 'capacity = 2, refillPerSec = 2, timestamps = [0, 1, 1, 1]', output: '3', explanation: 'Allowed at t=0 and twice at t=1.' }
+    ],
+    constraints: ['1 <= capacity <= 10^4', 'timestamps is non-decreasing'],
+    starterCode: {
+      java: `public class Solution {
+    public int maxAllowedRequests(int capacity, int refillPerSec, int[] timestamps) {
+        // Implement token bucket simulation
+        return 0;
+    }
+}
+`,
+      python: `class Solution:
+    def maxAllowedRequests(self, capacity: int, refillPerSec: int, timestamps: list[int]) -> int:
+        pass
+`,
+      cpp: `#include <vector>
+using namespace std;
+
+class Solution {
+public:
+    int maxAllowedRequests(int capacity, int refillPerSec, vector<int>& timestamps) {
+        return 0;
+    }
+};
+`,
+      javascript: `/**
+ * @param {number} capacity
+ * @param {number} refillPerSec
+ * @param {number[]} timestamps
+ * @return {number}
+ */
+function maxAllowedRequests(capacity, refillPerSec, timestamps) {
+    return 0;
+}
+`
+    }
+  },
+  {
+    id: 13,
+    title: 'Consistent Hashing Ring Lookup',
+    category: 'Cloud',
+    difficulty: 'Hard',
+    points: 240,
+    solvedCount: 390,
+    acceptance: '54.2%',
+    description: 'Given a list of unique server node hashes positioned on a consistent hashing ring (`nodeHashes`, unsorted) and a `keyHash`, return the hash of the server node responsible for the key.\n\nA key is routed clockwise to the smallest node hash `>= keyHash`. If `keyHash` exceeds all node hashes, wrap around to the smallest node hash on the ring.',
+    examples: [
+      { id: 1, input: 'nodeHashes = [10, 40, 80], keyHash = 45', output: '80', explanation: 'Smallest node hash >= 45 is 80.' },
+      { id: 2, input: 'nodeHashes = [10, 40, 80], keyHash = 95', output: '10', explanation: 'Wraps clockwise around the ring to 10.' }
+    ],
+    constraints: ['1 <= nodeHashes.length <= 10^4', 'nodeHashes contains distinct positive integers.'],
+    starterCode: {
+      java: `import java.util.*;
+
+public class Solution {
+    public int routeKey(int[] nodeHashes, int keyHash) {
+        // Sort ring nodes and find clockwise ceiling (or wrap around)
+        return 0;
+    }
+}
+`,
+      python: `class Solution:
+    def routeKey(self, nodeHashes: list[int], keyHash: int) -> int:
+        pass
+`,
+      cpp: `#include <vector>
+#include <algorithm>
+using namespace std;
+
+class Solution {
+public:
+    int routeKey(vector<int>& nodeHashes, int keyHash) {
+        return 0;
+    }
+};
+`,
+      javascript: `/**
+ * @param {number[]} nodeHashes
+ * @param {number} keyHash
+ * @return {number}
+ */
+function routeKey(nodeHashes, keyHash) {
+    return 0;
+}
+`
+    }
+  },
+  {
+    id: 14,
+    title: 'CPU Shortest Job First Scheduler',
+    category: 'OS',
+    difficulty: 'Medium',
+    points: 150,
+    solvedCount: 510,
+    acceptance: '73.5%',
+    description: 'All processes arrive in the OS ready queue at time `t = 0` with CPU burst durations given by `burstTimes`.\n\nUsing non-preemptive Shortest Job First (SJF) scheduling, compute and return the **total waiting time** accumulated across all processes.',
+    examples: [
+      { id: 1, input: 'burstTimes = [6, 8, 7, 3]', output: '28', explanation: 'Execution order [3, 6, 7, 8] gives waits 0 + 3 + 9 + 16 = 28.' },
+      { id: 2, input: 'burstTimes = [5, 2, 1]', output: '4', explanation: 'Execution order [1, 2, 5] gives waits 0 + 1 + 3 = 4.' }
+    ],
+    constraints: ['1 <= burstTimes.length <= 10^4', '1 <= burstTimes[i] <= 10^4'],
+    starterCode: {
+      java: `import java.util.*;
+
+public class Solution {
+    public int totalWaitingTime(int[] burstTimes) {
+        // Sort burst times and accumulate waiting times
+        return 0;
+    }
+}
+`,
+      python: `class Solution:
+    def totalWaitingTime(self, burstTimes: list[int]) -> int:
+        pass
+`,
+      cpp: `#include <vector>
+#include <algorithm>
+using namespace std;
+
+class Solution {
+public:
+    int totalWaitingTime(vector<int>& burstTimes) {
+        return 0;
+    }
+};
+`,
+      javascript: `/**
+ * @param {number[]} burstTimes
+ * @return {number}
+ */
+function totalWaitingTime(burstTimes) {
+    return 0;
+}
+`
+    }
+  },
+  {
+    id: 15,
+    title: 'Transaction Serializability Checker',
+    category: 'DBMS',
+    difficulty: 'Hard',
+    points: 230,
+    solvedCount: 340,
+    acceptance: '48.9%',
+    description: 'Given a database transaction schedule `ops` formatted as `"R<tx>(<item>)"` or `"W<tx>(<item>)"` (e.g. `"R1(A)"`, `"W2(A)"`), determine whether the schedule is **conflict serializable**.\n\nBuild the precedence graph with directed edges `Ti -> Tj` whenever different transactions `Ti != Tj` perform conflicting operations on the same data item `(R/W, W/R, W/W)` with `Ti` appearing earlier. Return `true` if the precedence graph is acyclic.',
+    examples: [
+      { id: 1, input: 'ops = ["R1(A)", "W2(A)", "R2(B)", "W1(B)"]', output: 'false', explanation: 'T1 -> T2 on A and T2 -> T1 on B form a cycle.' },
+      { id: 2, input: 'ops = ["R1(A)", "W1(A)", "R2(A)", "W2(A)"]', output: 'true', explanation: 'Only T1 -> T2 edge exists; acyclic.' }
+    ],
+    constraints: ['1 <= ops.length <= 500', 'Transaction IDs are positive integers; items are alphanumeric.'],
+    starterCode: {
+      java: `import java.util.*;
+
+public class Solution {
+    public boolean isConflictSerializable(String[] ops) {
+        // Parse ops into (opType, txId, item) and detect cycle in precedence graph
+        return false;
+    }
+}
+`,
+      python: `class Solution:
+    def isConflictSerializable(self, ops: list[str]) -> bool:
+        pass
+`,
+      cpp: `#include <vector>
+#include <string>
+using namespace std;
+
+class Solution {
+public:
+    bool isConflictSerializable(vector<string>& ops) {
+        return false;
+    }
+};
+`,
+      javascript: `/**
+ * @param {string[]} ops
+ * @return {boolean}
+ */
+function isConflictSerializable(ops) {
+    return false;
+}
+`
+    }
+  },
+  {
+    id: 16,
+    title: 'IPv4 CIDR Subnet Containment',
+    category: 'CN',
+    difficulty: 'Easy',
+    points: 110,
+    solvedCount: 910,
+    acceptance: '78.0%',
+    description: 'Given an IPv4 address string `ip` and a CIDR block string `cidr` (such as `"192.168.1.0/24"`), return `true` if `ip` belongs to the subnet represented by `cidr`, otherwise return `false`.',
+    examples: [
+      { id: 1, input: 'ip = "192.168.1.42", cidr = "192.168.1.0/24"', output: 'true', explanation: 'First 24 bits match 192.168.1.' },
+      { id: 2, input: 'ip = "192.168.2.42", cidr = "192.168.1.0/24"', output: 'false', explanation: 'Third octet differs.' }
+    ],
+    constraints: ['Valid IPv4 dotted-quad strings', '0 <= prefix <= 32'],
+    starterCode: {
+      java: `public class Solution {
+    public boolean isIpInCidr(String ip, String cidr) {
+        // Convert IPv4 octets to 32-bit values and apply subnet bitmask
+        return false;
+    }
+}
+`,
+      python: `class Solution:
+    def isIpInCidr(self, ip: str, cidr: str) -> bool:
+        pass
+`,
+      cpp: `#include <string>
+using namespace std;
+
+class Solution {
+public:
+    bool isIpInCidr(string ip, string cidr) {
+        return false;
+    }
+};
+`,
+      javascript: `/**
+ * @param {string} ip
+ * @param {string} cidr
+ * @return {boolean}
+ */
+function isIpInCidr(ip, cidr) {
+    return false;
+}
+`
+    }
+  },
+  {
+    id: 17,
+    title: 'URL Query Parameter Extractor',
+    category: 'FSD',
+    difficulty: 'Easy',
+    points: 100,
+    solvedCount: 1120,
+    acceptance: '83.6%',
+    description: 'Given a full or relative URL string `url` (possibly including a `#fragment`) and a parameter name `key`, parse the query string and return the value associated with `key`, or `"null"` if the key is not present.',
+    examples: [
+      { id: 1, input: 'url = "https://campusiq.dev/contests?track=dsa&page=2#top", key = "page"', output: '2', explanation: 'Parameter page equals 2.' },
+      { id: 2, input: 'url = "https://campusiq.dev/contests?track=dsa", key = "sort"', output: 'null', explanation: 'sort is absent from the query string.' }
+    ],
+    constraints: ['Strip any #fragment before parsing', 'Return "null" if key does not exist'],
+    starterCode: {
+      java: `public class Solution {
+    public String extractQueryParam(String url, String key) {
+        // Extract query string between ? and # and match key
+        return "null";
+    }
+}
+`,
+      python: `class Solution:
+    def extractQueryParam(self, url: str, key: str) -> str:
+        pass
+`,
+      cpp: `#include <string>
+using namespace std;
+
+class Solution {
+public:
+    string extractQueryParam(string url, string key) {
+        return "null";
+    }
+};
+`,
+      javascript: `/**
+ * @param {string} url
+ * @param {string} key
+ * @return {string}
+ */
+function extractQueryParam(url, key) {
+    return "null";
+}
+`
+    }
+  },
+  {
+    id: 18,
+    title: 'Longest Increasing Subsequence',
+    category: 'DSA',
+    difficulty: 'Medium',
+    points: 170,
+    solvedCount: 760,
+    acceptance: '61.2%',
+    description: 'Given an integer array `nums`, return the length of the longest strictly increasing subsequence.',
+    examples: [
+      { id: 1, input: 'nums = [10, 9, 2, 5, 3, 7, 101, 18]', output: '4', explanation: 'The LIS is [2, 3, 7, 101], length 4.' },
+      { id: 2, input: 'nums = [0, 1, 0, 3, 2, 3]', output: '4', explanation: 'Longest strictly increasing subsequence has length 4.' }
+    ],
+    constraints: ['1 <= nums.length <= 2500', '-10^4 <= nums[i] <= 10^4'],
+    starterCode: {
+      java: `import java.util.*;
+
+public class Solution {
+    public int lengthOfLIS(int[] nums) {
+        // DP O(N^2) or patience sorting binary search O(N log N)
+        return 0;
+    }
+}
+`,
+      python: `class Solution:
+    def lengthOfLIS(self, nums: list[int]) -> int:
+        pass
+`,
+      cpp: `#include <vector>
+using namespace std;
+
+class Solution {
+public:
+    int lengthOfLIS(vector<int>& nums) {
+        return 0;
+    }
+};
+`,
+      javascript: `/**
+ * @param {number[]} nums
+ * @return {number}
+ */
+function lengthOfLIS(nums) {
+    return 0;
+}
+`
+    }
   }
 ];
 
